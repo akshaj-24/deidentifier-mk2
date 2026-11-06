@@ -1,0 +1,33 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+build/
+dist/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Virtual envs
+.venv/
+venv/
+env/
+
+# Env / secrets
+.env
+*.key
+
+# Data (do not commit PHI)
+data/
+*.xml
+!examples/**/*.xml
+
+# OS
+.DS_Store
+
+# Keep the source paper locally, don't track generated text
+paper.txt

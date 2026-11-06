@@ -1,0 +1,136 @@
+"""Command-line interface for RedactOR text De-ID.
+
+Examples:
+    # De-identify a note from a file (offline rule-based engine):
+    redactor text --input note.txt
+
+    # De-identify from stdin with GPT-4o:
+    cat note.txt | redactor text --backend openai --model gpt-4o
+
+    # De-identify a structured record with an inline schema definition:
+    redactor record --record record.json --schema schema.json
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from typing import Optional
+
+from .config import RedactORConfig
+from .entities import get_profile
+from .llm.base import LLMClient
+from .llm.deterministic import DeterministicDeIDEngine
+from .llm.openai_client import OpenAIClient
+from .pipeline import RedactOR
+
+
+def _build_client(args, registry) -> LLMClient:
+    if args.backend == "deterministic":
+        return DeterministicDeIDEngine(registry)
+    if args.backend in ("openai", "local"):
+        return OpenAIClient(
+            model=args.model,
+            api_key=args.api_key,
+            base_url=args.base_url,
+        )
+    raise ValueError(f"Unknown backend: {args.backend}")
+
+
+def _build_pipeline(args) -> RedactOR:
+    config = RedactORConfig(
+        max_words=args.max_words,
+        max_passes=args.passes,
+        temperature=args.temperature,
+        entity_profile=args.profile,
+        model=args.model,
+    )
+    registry = get_profile(args.profile)
+    client = _build_client(args, registry)
+    return RedactOR(client=client, config=config, registry=registry)
+
+
+def _add_common(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument("--backend", default="deterministic",
+                        choices=["deterministic", "openai", "local"],
+                        help="Extraction backend (default: deterministic/offline).")
+    parser.add_argument("--model", default="gpt-4o",
+                        help="Model name for openai/local backends.")
+    parser.add_argument("--api-key", default=None, help="API key (or $OPENAI_API_KEY).")
+    parser.add_argument("--base-url", default=None,
+                        help="Base URL for a local OpenAI-compatible server.")
+    parser.add_argument("--profile", default="clinical",
+                        choices=["clinical", "production"],
+                        help="PHI/PII entity taxonomy (default: clinical).")
+    parser.add_argument("--passes", type=int, default=2, help="Passes p (default: 2).")
+    parser.add_argument("--max-words", type=int, default=256,
+                        help="Chunk size omega (default: 256).")
+    parser.add_argument("--temperature", type=float, default=0.0,
+                        help="LLM temperature (default: 0).")
+
+
+def _read_input(path: Optional[str]) -> str:
+    if path and path != "-":
+        with open(path, "r", encoding="utf-8") as fh:
+            return fh.read()
+    return sys.stdin.read()
+
+
+def main(argv=None) -> int:
+    parser = argparse.ArgumentParser(
+        prog="redactor",
+        description="RedactOR: clinical/psychiatry text de-identification.",
+    )
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    p_text = sub.add_parser("text", help="De-identify unstructured text.")
+    p_text.add_argument("--input", "-i", default="-",
+                        help="Input file (default: stdin).")
+    p_text.add_argument("--json", action="store_true",
+                        help="Emit JSON with redacted text and entities.")
+    _add_common(p_text)
+
+    p_rec = sub.add_parser("record", help="De-identify a structured JSON record.")
+    p_rec.add_argument("--record", required=True, help="Path to record JSON.")
+    p_rec.add_argument("--schema", required=True,
+                       help="Path to A.9.1-style schema definition JSON.")
+    _add_common(p_rec)
+
+    args = parser.parse_args(argv)
+    pipeline = _build_pipeline(args)
+
+    if args.command == "text":
+        text = _read_input(args.input)
+        result = pipeline.deidentify_text(text)
+        if args.json:
+            print(json.dumps({
+                "redacted_text": result.redacted_text,
+                "entities": result.entities,
+                "num_chunks": result.num_chunks,
+                "num_passes": result.num_passes,
+            }, indent=2))
+        else:
+            print(result.redacted_text)
+        return 0
+
+    if args.command == "record":
+        with open(args.record, "r", encoding="utf-8") as fh:
+            record = json.load(fh)
+        with open(args.schema, "r", encoding="utf-8") as fh:
+            definition = json.load(fh)
+        schema = pipeline.register_schema(definition)
+        result = pipeline.deidentify_record(record, schema=schema)
+        print(json.dumps({
+            "record": result.record,
+            "field_modes": result.field_modes,
+            "entities": result.entities,
+        }, indent=2))
+        return 0
+
+    parser.error("No command given")
+    return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

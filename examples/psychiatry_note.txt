@@ -1,0 +1,13 @@
+PSYCHIATRY INTAKE NOTE
+
+Patient: Michael R. Thompson, a 34-year-old married male, was seen on 04/12/2025 at Lakeview Behavioral Health Center for an initial psychiatric evaluation. He was referred by Dr. Sarah Lin of Cedar Grove Family Practice.
+
+Chief complaint: worsening depressed mood and insomnia over the past 3 months. The patient reports passive suicidal ideation without plan or intent. He denies prior hospitalizations.
+
+History: Mr. Thompson works as a high school teacher in Springfield. He lives at 48 Birchwood Lane, Springfield, IL 62704 with his wife, Karen Thompson. His mother has a history of bipolar disorder. He was last seen by his primary care physician on 02/28/2025.
+
+Medications: sertraline 50 mg daily and trazodone 50 mg at bedtime.
+
+Contact: cell (217) 555-0183, email michael.thompson@example.com. Insurance ID HPLAN-556342. MRN 7731902.
+
+Plan: increase sertraline to 100 mg daily, continue weekly psychotherapy, follow up on 04/26/2025.

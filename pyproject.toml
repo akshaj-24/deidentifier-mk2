@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "redactor"
+version = "0.1.0"
+description = "RedactOR: an LLM-powered framework for clinical / psychiatry text de-identification (reimplementation of arXiv:2505.18380, text De-ID part)."
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+authors = [{ name = "RedactOR reimplementation" }]
+dependencies = []
+
+[project.optional-dependencies]
+openai = ["openai>=1.0"]
+dev = ["pytest>=7.0"]
+
+[project.scripts]
+redactor = "redactor.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["redactor*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

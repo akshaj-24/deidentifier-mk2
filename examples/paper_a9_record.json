@@ -1,0 +1,7 @@
+{
+  "dataType": "clinicalRecord",
+  "PatientId": "123456789",
+  "MRN": "A987654321",
+  "AGE": "45 years",
+  "note": "John Doe, a 45-year-old male, presented to Stanford Medical Center on 03/16/2025 complaining of severe abdominal pain. He was referred by Dr. Emily Smith from Valley Health Clinic. His address is 123 Main St, Palo Alto, CA 94301. Contact number: (650) 555-1234. Past medical history includes hypertension and Type 2 diabetes. His insurance ID is INS-789456123. The patient's wife, Jane Doe, can be reached at (650) 555-5678. A CT scan was performed and results were discussed with the patient at 2:00 PM. Follow-up scheduled on 03/22/2025 at 9:00 AM. Patient is employed as a software engineer at TechNova Corp. Social Security Number: 987-65-4321."
+}

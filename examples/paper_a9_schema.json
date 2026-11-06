@@ -1,0 +1,41 @@
+{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "type": "object",
+  "recordVersion": "1.0",
+  "description": "Schema for a free text record",
+  "dataType": "clinicalRecord",
+  "properties": {
+    "PatientId": {
+      "type": "string",
+      "description": "Patient ID.",
+      "autoDeId": false,
+      "shouldMask": false,
+      "shouldHash": true,
+      "entity_type": null
+    },
+    "MRN": {
+      "type": "string",
+      "description": "MRN of the Patient",
+      "autoDeId": false,
+      "shouldMask": false,
+      "shouldHash": true,
+      "entity_type": null
+    },
+    "AGE": {
+      "type": "string",
+      "description": "Age of the Patient",
+      "autoDeId": false,
+      "shouldMask": true,
+      "shouldHash": false,
+      "entity_type": "[AGE]"
+    },
+    "note": {
+      "type": "string",
+      "description": "Clinical Note",
+      "autoDeId": true,
+      "shouldMask": false,
+      "shouldHash": false,
+      "entity_type": null
+    }
+  }
+}

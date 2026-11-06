@@ -1,0 +1,151 @@
+# RedactOR — Clinical / Psychiatry Text De-Identification
+
+A faithful, open reimplementation of the **text de-identification (De-ID)**
+part of:
+
+> **RedactOR: An LLM-Powered Framework for Automatic Clinical Data
+> De-Identification** — Singh, Dzialo, Kim, Srivatsa, Bulu, Gadde,
+> Kenthapadi (Oracle Health & AI), [arXiv:2505.18380](https://arxiv.org/abs/2505.18380).
+
+The paper's source code is not released; this project reconstructs the
+**Auto De-ID** methodology from the paper's algorithms, prompt templates, and
+worked examples, targeting clinical and psychiatry notes.
+
+> Scope: this package implements **Part 1 — De-identification** only.
+> The **Audio De-ID** component (Algorithm 2) is intentionally omitted, and the
+> **Auto Relexicalizer** (Algorithm 3, "anonymize") is planned as Part 2.
+
+## What is implemented (and where it lives)
+
+| Paper component | Section | Module |
+| --- | --- | --- |
+| Schema Identifier | §3.2 | `redactor/schema.py` (`SchemaIdentifier`) |
+| Schema Registry | §3.2 | `redactor/schema.py` (`SchemaRegistry`) |
+| Data Processor + rule flags (`passThrough`, `shouldMask`, `shouldHash`, `autoDeID`) | §3.2, A.9 | `redactor/processor.py` |
+| Auto De-ID — chunking (ω) | A.4 "Choice of Chunk Size" | `redactor/chunking.py` |
+| Auto De-ID — Algorithm 1 (multi-chunk × multi-pass extraction) | A.4 | `redactor/extractor.py` |
+| Context-aware prompt template | B.1 | `redactor/prompts.py` |
+| Regex-based replacer → `[ENTITY]` masks | §3.2, A.4 | `redactor/replacer.py` |
+| 33 production entity types / 7 i2b2 eval categories | App. C, §4.1 | `redactor/entities.py` |
+| End-to-end pipeline | §3 | `redactor/pipeline.py` (`RedactOR`) |
+
+### Algorithm 1 (Auto De-ID), as implemented
+
+```
+Require: Text T, chunk size ω, model M, entity types E, passes p
+1: split T into m = ⌈|T|/ω⌉ chunks            # chunking.py
+2: for each chunk c_i:
+3:   for j = 0 .. p-1:
+4:     R_i ← M(c_i, E)                          # LLM backend, JSON out
+5:     D ← D ∪ R_i                              # FactDictionary
+       (mask found spans in c_i before next pass)   # multi-pass refinement
+8: replace detected spans in T with placeholders  # replacer.py
+```
+
+**Multi-pass refinement (A.4):** pass 0 extracts the easy entities; each later
+pass receives the chunk with already-found entities masked as `[TYPE]`, so the
+model focuses on previously-missed PHI/PII. Spans from all passes/chunks are
+unioned.
+
+**Context-aware extraction (A.4 "Handling Context in Redaction"):** the model
+extracts each entity *with surrounding context* (e.g. `76 years old`, not a bare
+`76`), so a dosage like `76 mg` is not mis-redacted. The regex replacer then
+masks the exact extracted span, longest-first and at token boundaries.
+
+Default hyperparameters match the paper (Appendix A.3):
+`max_passes = 2`, `max_words (ω) = 256`, `temperature = 0`.
+
+## Install
+
+```bash
+pip install -e .            # core (no third-party deps)
+pip install -e ".[openai]"  # add the OpenAI backend
+```
+
+## Quick start
+
+### Offline (no API key) — rule-based engine
+
+```python
+from redactor import RedactOR
+
+pipeline = RedactOR()  # deterministic offline backend by default
+result = pipeline.deidentify_text(
+    "Mr. John Smith, aged 76, called (415) 555-9087 on 01/02/2024."
+)
+print(result.redacted_text)
+# [PERSON], [AGE], called [TELEPHONE_NUMBER] on [DATE].
+```
+
+### Paper-faithful — GPT-4o
+
+```python
+from redactor import RedactOR, OpenAIClient
+pipeline = RedactOR(client=OpenAIClient(model="gpt-4o"))  # needs OPENAI_API_KEY
+print(pipeline.deidentify_text(note).redacted_text)
+```
+
+Point a local, OpenAI-compatible server (vLLM / Ollama) via `base_url=` to run
+the open-source ablation (e.g. LLaMA-3.2-3B-Instruct, §4.7).
+
+### Structured records (reproduces Appendix A.9)
+
+```python
+import json
+from redactor import RedactOR
+
+pipeline = RedactOR()
+pipeline.register_schema(json.load(open("examples/paper_a9_schema.json")))
+res = pipeline.deidentify_record(json.load(open("examples/paper_a9_record.json")))
+print(json.dumps(res.record, indent=2))
+```
+
+### CLI
+
+```bash
+redactor text --input note.txt                       # offline
+cat note.txt | redactor text --backend openai --json # GPT-4o
+redactor record --record rec.json --schema schema.json
+```
+
+## Entity taxonomy
+
+- `clinical` profile (default): a superset aligned to the **7 i2b2 2014
+  evaluation categories** (NAME, PROFESSION, LOCATION, AGE, DATE, CONTACT, ID),
+  recommended for clinical/psychiatry notes.
+- `production` profile: the **33 entity types** listed verbatim in Appendix C,
+  each mapped to its i2b2 evaluation category for later scoring.
+
+Select with `RedactORConfig(entity_profile=...)` or `--profile`.
+
+## Offline engine vs. LLM backend
+
+The default `DeterministicDeIDEngine` is a **regex/heuristic stand-in** so the
+whole pipeline runs with no API key (dev, tests, demos). It reliably catches
+pattern-based PHI (dates, phones, emails, SSNs, MRNs, addresses) but is weaker
+on context-dependent types (free-form names, professions, bare locations) — by
+design. For real de-identification, use the LLM backend, which is where the
+paper's recall/precision come from.
+
+## Tests & demo
+
+```bash
+python -m pytest -q        # 31 tests
+python examples/run_demo.py
+```
+
+## Roadmap
+
+- **Part 1 — De-ID** ✅ (this package)
+- **Part 2 — Anonymize / Auto Relexicalizer** (Algorithm 3): LLM clustering,
+  hybrid vector retrieval, validation, generation, consistent cross-document
+  substitution.
+- **Evaluation harness** on i2b2 2014 (and N-GRID psychiatric intake):
+  entity-level precision/recall/F1 with Levenshtein≥0.6 matching and
+  all-or-nothing recall (Scaiano et al., 2016).
+
+## Ethics
+
+Per the paper's Ethics Statement (A.1): automated De-ID has a non-zero residual
+risk; treat outputs with the same safeguards as raw identifiable data. Do not
+commit real PHI to this repository.
