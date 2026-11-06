@@ -140,9 +140,14 @@ python examples/run_demo.py
 - **Part 2 — Anonymize / Auto Relexicalizer** (Algorithm 3): LLM clustering,
   hybrid vector retrieval, validation, generation, consistent cross-document
   substitution.
-- **Evaluation harness** on i2b2 2014 (and N-GRID psychiatric intake):
-  entity-level precision/recall/F1 with Levenshtein≥0.6 matching and
-  all-or-nothing recall (Scaiano et al., 2016).
+- **Evaluation harness** on i2b2 2014 (and the CEGS N-GRID psychiatric intake
+  corpus, which reuses the identical 2014 schema): parse the `<deIdi2b2>` XML
+  (`<TEXT>` + `<TAGS>` with `id/start/end/text/TYPE/comment`), score
+  entity-level (multi-word span) precision/recall/F1 with position-aware TPs
+  and a 0.6 Levenshtein fuzzy-match threshold, plus binary all-or-nothing
+  recall. Note: the 1/0 all-or-nothing rule and the 0.6 threshold are
+  RedactOR's own operationalization; Scaiano et al. (2016) provides the
+  re-identification-risk *motivation*, not those exact formulas.
 
 ## Ethics
 

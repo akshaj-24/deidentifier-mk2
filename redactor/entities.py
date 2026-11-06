@@ -186,8 +186,9 @@ _PRODUCTION_TYPES: List[EntityType] = [
     EntityType("VEHICLE_IDENTIFIER_US", "Vehicle VIN.", "ID"),
     EntityType("GUID", "Generic unique identifier.", "ID"),
     EntityType("PERSON", "Person name.", "NAME"),
-    EntityType("DIAGNOSTIC_LABS", "Named diagnostic laboratory.", None),
-    EntityType("PHARMACY", "Named pharmacy.", None),
+    # Healthcare facilities fold into i2b2 LOCATION (like HOSPITAL/ORGANIZATION).
+    EntityType("DIAGNOSTIC_LABS", "Named diagnostic laboratory.", "LOCATION"),
+    EntityType("PHARMACY", "Named pharmacy.", "LOCATION"),
     EntityType("ORGANIZATION", "Organization / hospital / company.", "LOCATION"),
     EntityType("AGE", "Age of a person.", "AGE"),
     EntityType("LOCATION", "Geographic location.", "LOCATION"),
