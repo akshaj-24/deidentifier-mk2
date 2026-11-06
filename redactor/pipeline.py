@@ -23,13 +23,38 @@ from .schema import Schema, SchemaIdentifier, SchemaRegistry
 
 @dataclass
 class DeidResult:
-    """Result of de-identifying a single free-text input."""
+    """Result of de-identifying a single free-text input.
+
+    The ``entity_categories``, ``spans`` and ``trace`` fields expose the
+    intermediate pipeline *states* for inspection / the web UI.
+    """
 
     original_text: str
     redacted_text: str
     entities: Dict[str, list] = field(default_factory=dict)
     num_chunks: int = 0
     num_passes: int = 0
+    # type -> i2b2 eval category (or None)
+    entity_categories: Dict[str, Optional[str]] = field(default_factory=dict)
+    # located spans in the original text: {start,end,type,placeholder,text}
+    spans: list = field(default_factory=list)
+    # config echo used for this run
+    config: Dict[str, Any] = field(default_factory=dict)
+    # per-chunk / per-pass trace (only when trace=True)
+    trace: Optional[list] = None
+
+    def to_dict(self) -> Dict[str, Any]:
+        return {
+            "original_text": self.original_text,
+            "redacted_text": self.redacted_text,
+            "entities": self.entities,
+            "entity_categories": self.entity_categories,
+            "num_chunks": self.num_chunks,
+            "num_passes": self.num_passes,
+            "spans": self.spans,
+            "config": self.config,
+            "trace": self.trace,
+        }
 
 
 class RedactOR:
@@ -62,20 +87,60 @@ class RedactOR:
         self.processor = DataProcessor(self.auto_deid, self.registry, hash_salt)
 
     # -- free text -----------------------------------------------------------
-    def deidentify_text(self, text: str) -> DeidResult:
-        """De-identify a single unstructured text (e.g. a clinical note)."""
-        from .chunking import chunk_text
+    def deidentify_text(self, text: str, trace: bool = False) -> DeidResult:
+        """De-identify a single unstructured text (e.g. a clinical note).
 
-        redacted, fact_dict = self.auto_deid.redact(text)
+        When ``trace`` is set, the result includes the per-chunk / per-pass
+        intermediate states (useful for the web UI).
+        """
+        from .chunking import chunk_text
+        from .replacer import locate_spans
+
+        if trace:
+            redacted, fact_dict, chunk_traces = self.auto_deid.redact_traced(text)
+            serial_trace = [
+                {
+                    "index": ct.index,
+                    "start_word": ct.start_word,
+                    "end_word": ct.end_word,
+                    "text": ct.text,
+                    "passes": [
+                        {
+                            "pass_index": pt.pass_index,
+                            "input_text": pt.input_text,
+                            "found": pt.found,
+                        }
+                        for pt in ct.passes
+                    ],
+                }
+                for ct in chunk_traces
+            ]
+        else:
+            redacted, fact_dict = self.auto_deid.redact(text)
+            serial_trace = None
+
+        entities = fact_dict.as_dict()
         num_chunks = len(
             chunk_text(text, self.config.max_words, self.config.chunk_overlap_words)
         )
         return DeidResult(
             original_text=text,
             redacted_text=redacted,
-            entities=fact_dict.as_dict(),
+            entities=entities,
             num_chunks=num_chunks,
             num_passes=self.config.max_passes,
+            entity_categories={t: self.registry.eval_category(t) for t in entities},
+            spans=locate_spans(text, fact_dict, self.registry),
+            config={
+                "backend": type(self.client).__name__,
+                "model": self.config.model,
+                "profile": self.registry.profile_name,
+                "max_passes": self.config.max_passes,
+                "max_words": self.config.max_words,
+                "chunk_overlap_words": self.config.chunk_overlap_words,
+                "temperature": self.config.temperature,
+            },
+            trace=serial_trace,
         )
 
     # -- structured records --------------------------------------------------

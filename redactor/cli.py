@@ -97,7 +97,35 @@ def main(argv=None) -> int:
                        help="Path to A.9.1-style schema definition JSON.")
     _add_common(p_rec)
 
+    p_serve = sub.add_parser("serve", help="Launch the De-ID web UI.")
+    p_serve.add_argument("--host", default="127.0.0.1")
+    p_serve.add_argument("--port", type=int, default=8000)
+    p_serve.add_argument("--backend", default="vllm",
+                         choices=["vllm", "openai", "offline"],
+                         help="Default backend (default: vllm).")
+    p_serve.add_argument("--base-url", default="http://localhost:11436/v1",
+                         help="OpenAI-compatible base URL (default: vLLM on :11436).")
+    p_serve.add_argument("--model", default=None,
+                         help="Model id. If omitted, auto-detected from /v1/models "
+                              "(prefers a gemma model).")
+    p_serve.add_argument("--api-key", default=None)
+    p_serve.add_argument("--profile", default="clinical",
+                         choices=["clinical", "production"])
+    p_serve.add_argument("--passes", type=int, default=2)
+    p_serve.add_argument("--max-words", type=int, default=256)
+    p_serve.add_argument("--temperature", type=float, default=0.0)
+
     args = parser.parse_args(argv)
+
+    if args.command == "serve":
+        from .web.server import ServerConfig, serve
+        serve(args.host, args.port, ServerConfig(
+            backend=args.backend, base_url=args.base_url, model=args.model,
+            api_key=args.api_key, profile=args.profile, max_passes=args.passes,
+            max_words=args.max_words, temperature=args.temperature,
+        ))
+        return 0
+
     pipeline = _build_pipeline(args)
 
     if args.command == "text":

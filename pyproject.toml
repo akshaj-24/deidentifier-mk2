@@ -23,5 +23,8 @@ redactor = "redactor.cli:main"
 where = ["."]
 include = ["redactor*"]
 
+[tool.setuptools.package-data]
+"redactor.web" = ["static/*.html"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]

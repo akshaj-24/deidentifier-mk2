@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>RedactOR &middot; Clinical De-ID</title>
+<style>
+  :root {
+    --bg: #0f1419; --panel: #171d26; --panel2: #1e2631; --line: #2b3542;
+    --fg: #e6edf3; --muted: #8b98a8; --accent: #4ea1ff; --accent2: #2d7d46;
+    --warn: #e5534b; --radius: 10px;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg);
+    font: 14px/1.5 -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  header { padding: 16px 22px; border-bottom: 1px solid var(--line);
+    display: flex; align-items: baseline; gap: 12px; background: var(--panel); }
+  header h1 { font-size: 18px; margin: 0; letter-spacing: .3px; }
+  header .sub { color: var(--muted); font-size: 12px; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 20px; }
+  .panel { background: var(--panel); border: 1px solid var(--line);
+    border-radius: var(--radius); padding: 16px; margin-bottom: 18px; }
+  .row { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-end; }
+  .field { display: flex; flex-direction: column; gap: 4px; }
+  .field label { font-size: 11px; color: var(--muted); text-transform: uppercase;
+    letter-spacing: .5px; }
+  select, input[type=number], input[type=text], textarea {
+    background: var(--panel2); color: var(--fg); border: 1px solid var(--line);
+    border-radius: 7px; padding: 8px 10px; font: inherit; }
+  input[type=number] { width: 90px; }
+  textarea { width: 100%; min-height: 160px; resize: vertical; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; }
+  button { background: var(--accent); color: #04121f; border: none; cursor: pointer;
+    font-weight: 600; padding: 10px 18px; border-radius: 8px; }
+  button:disabled { opacity: .5; cursor: default; }
+  button.secondary { background: var(--panel2); color: var(--fg); border: 1px solid var(--line); font-weight: 500; }
+  .muted { color: var(--muted); }
+  .uploadbar { display: flex; gap: 12px; align-items: center; margin-bottom: 10px; }
+  .summary { display: flex; flex-wrap: wrap; gap: 10px; margin: 4px 0 14px; }
+  .stat { background: var(--panel2); border: 1px solid var(--line); border-radius: 20px;
+    padding: 4px 12px; font-size: 12px; }
+  .stat b { color: var(--accent); }
+  .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin-bottom: 14px; flex-wrap: wrap; }
+  .tab { padding: 9px 14px; cursor: pointer; color: var(--muted); border-bottom: 2px solid transparent; }
+  .tab.active { color: var(--fg); border-bottom-color: var(--accent); }
+  .view { display: none; }
+  .view.active { display: block; }
+  pre.note { white-space: pre-wrap; word-break: break-word; background: var(--panel2);
+    border: 1px solid var(--line); border-radius: 8px; padding: 14px; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; }
+  mark { border-radius: 4px; padding: 0 2px; color: #06131d; font-weight: 600; }
+  .ph { color: var(--accent); font-weight: 700; }
+  .ent-group { margin-bottom: 14px; }
+  .ent-head { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+  .badge { font-size: 10px; padding: 2px 7px; border-radius: 10px; background: var(--panel2); border: 1px solid var(--line); color: var(--muted); }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { background: var(--panel2); border: 1px solid var(--line); border-radius: 6px; padding: 3px 9px; font-size: 13px; }
+  .chunk { border: 1px solid var(--line); border-radius: 8px; margin-bottom: 14px; overflow: hidden; }
+  .chunk > .hd { background: var(--panel2); padding: 8px 12px; font-size: 12px; color: var(--muted); }
+  .pass { padding: 10px 12px; border-top: 1px solid var(--line); }
+  .pass .pt { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+  details { margin-top: 6px; }
+  summary { cursor: pointer; color: var(--muted); font-size: 12px; }
+  .err { color: var(--warn); }
+  .legend { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:10px; }
+  .legend span { font-size:11px; padding:2px 8px; border-radius:10px; color:#06131d; font-weight:600; }
+  a.gh { color: var(--accent); text-decoration: none; }
+</style>
+</head>
+<body>
+<header>
+  <h1>RedactOR</h1>
+  <span class="sub">Clinical / psychiatry text de-identification &middot; Auto De-ID pipeline</span>
+</header>
+
+<div class="wrap">
+  <!-- Configuration -->
+  <div class="panel">
+    <div class="row">
+      <div class="field">
+        <label>Backend</label>
+        <select id="backend">
+          <option value="vllm">vLLM (local)</option>
+          <option value="offline">Offline (rule-based)</option>
+        </select>
+      </div>
+      <div class="field" style="min-width:320px">
+        <label>Model</label>
+        <select id="model"><option>(loading…)</option></select>
+      </div>
+      <div class="field">
+        <label>Profile</label>
+        <select id="profile">
+          <option value="clinical">clinical</option>
+          <option value="production">production (33)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Passes (p)</label>
+        <input type="number" id="passes" value="2" min="1" max="6" />
+      </div>
+      <div class="field">
+        <label>Chunk ω (words)</label>
+        <input type="number" id="maxwords" value="256" min="16" max="4096" />
+      </div>
+      <div class="field">
+        <label>Temp</label>
+        <input type="number" id="temp" value="0" min="0" max="2" step="0.1" />
+      </div>
+    </div>
+    <div class="muted" id="cfgnote" style="margin-top:10px; font-size:12px"></div>
+  </div>
+
+  <!-- Upload -->
+  <div class="panel">
+    <div class="uploadbar">
+      <input type="file" id="file" accept=".txt,.md,text/plain" />
+      <button class="secondary" id="loadsample">Load sample note</button>
+      <span class="muted">or paste the transcript below</span>
+    </div>
+    <textarea id="text" placeholder="Paste a clinical / psychiatry transcript here…"></textarea>
+    <div style="margin-top:12px; display:flex; gap:12px; align-items:center">
+      <button id="run">De-identify</button>
+      <span id="status" class="muted"></span>
+    </div>
+  </div>
+
+  <!-- Results -->
+  <div class="panel" id="results" style="display:none">
+    <div class="summary" id="summary"></div>
+    <div class="tabs" id="tabs">
+      <div class="tab active" data-view="redacted">Redacted note</div>
+      <div class="tab" data-view="entities">Extracted entities</div>
+      <div class="tab" data-view="highlight">Highlighted original</div>
+      <div class="tab" data-view="trace">Pipeline trace</div>
+      <div class="tab" data-view="raw">Raw JSON</div>
+    </div>
+    <div class="view active" id="view-redacted"><pre class="note" id="out-redacted"></pre></div>
+    <div class="view" id="view-entities"><div id="out-entities"></div></div>
+    <div class="view" id="view-highlight">
+      <div class="legend" id="legend"></div>
+      <pre class="note" id="out-highlight"></pre>
+    </div>
+    <div class="view" id="view-trace"><div id="out-trace"></div></div>
+    <div class="view" id="view-raw"><pre class="note" id="out-raw"></pre></div>
+  </div>
+</div>
+
+<script>
+const SAMPLE = `PSYCHIATRY INTAKE NOTE
+
+Patient: Michael R. Thompson, a 34-year-old married male, was seen on 04/12/2025 at Lakeview Behavioral Health Center for an initial psychiatric evaluation. He was referred by Dr. Sarah Lin of Cedar Grove Family Practice.
+
+Chief complaint: worsening depressed mood and insomnia over the past 3 months. He lives at 48 Birchwood Lane, Springfield, IL 62704 with his wife, Karen Thompson.
+
+Contact: cell (217) 555-0183, email michael.thompson@example.com. MRN 7731902.
+
+Plan: increase sertraline to 100 mg daily, follow up on 04/26/2025.`;
+
+const $ = (id) => document.getElementById(id);
+
+function esc(s){ return s.replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])); }
+
+// Stable color per entity type.
+function colorFor(type){
+  let h = 0; for (const c of type) h = (h*31 + c.charCodeAt(0)) % 360;
+  return `hsl(${h}, 70%, 68%)`;
+}
+
+async function loadConfig(){
+  try {
+    const r = await fetch('/api/config'); const c = await r.json();
+    $('backend').value = c.backend === 'offline' ? 'offline' : 'vllm';
+    $('passes').value = c.max_passes; $('maxwords').value = c.max_words; $('temp').value = c.temperature;
+    $('profile').value = c.profile;
+    const sel = $('model'); sel.innerHTML = '';
+    if (c.models && c.models.length){
+      for (const m of c.models){
+        const o = document.createElement('option'); o.value = m; o.textContent = m; sel.appendChild(o);
+      }
+      if (c.model) sel.value = c.model;
+    } else {
+      const o = document.createElement('option'); o.value=''; o.textContent='(no models — offline)'; sel.appendChild(o);
+    }
+    $('cfgnote').textContent = `Server backend: ${c.backend} @ ${c.base_url || 'n/a'} · selected model: ${c.model || '(none)'}`;
+  } catch(e){ $('cfgnote').textContent = 'Could not load /api/config'; }
+}
+
+function setupTabs(){
+  document.querySelectorAll('.tab').forEach(t => t.onclick = () => {
+    document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+    document.querySelectorAll('.view').forEach(x=>x.classList.remove('active'));
+    t.classList.add('active');
+    $('view-'+t.dataset.view).classList.add('active');
+  });
+}
+
+function renderSummary(d){
+  const n = Object.values(d.entities).reduce((a,v)=>a+v.length,0);
+  const s = $('summary'); s.innerHTML = '';
+  const stats = [
+    ['backend', d.config.backend], ['model', (d.config.model||'').split('/').pop()],
+    ['profile', d.config.profile], ['chunks', d.num_chunks], ['passes', d.config.max_passes],
+    ['ω words', d.config.max_words], ['temp', d.config.temperature], ['entities', n],
+  ];
+  for (const [k,v] of stats){
+    const el = document.createElement('span'); el.className='stat';
+    el.innerHTML = `${k}: <b>${esc(String(v))}</b>`; s.appendChild(el);
+  }
+}
+
+function renderRedacted(d){
+  const html = esc(d.redacted_text).replace(/\[([A-Z0-9_]+)\]/g, '<span class="ph">[$1]</span>');
+  $('out-redacted').innerHTML = html;
+}
+
+function renderEntities(d){
+  const box = $('out-entities'); box.innerHTML='';
+  const types = Object.keys(d.entities);
+  if (!types.length){ box.innerHTML = '<span class="muted">No entities extracted.</span>'; return; }
+  for (const t of types){
+    const g = document.createElement('div'); g.className='ent-group';
+    const cat = d.entity_categories[t];
+    const dot = `<span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${colorFor(t)}"></span>`;
+    g.innerHTML = `<div class="ent-head">${dot}<b>${t}</b>`
+      + `<span class="badge">i2b2: ${cat||'—'}</span>`
+      + `<span class="badge">${d.entities[t].length}</span></div>`;
+    const chips = document.createElement('div'); chips.className='chips';
+    for (const v of d.entities[t]){ const c=document.createElement('span'); c.className='chip'; c.textContent=v; chips.appendChild(c); }
+    g.appendChild(chips); box.appendChild(g);
+  }
+}
+
+function renderHighlight(d){
+  const spans = (d.spans||[]).slice().sort((a,b)=>a.start-b.start);
+  const text = d.original_text; let out=''; let i=0;
+  const used = new Set();
+  for (const s of spans){
+    if (s.start < i) continue; // skip overlaps
+    out += esc(text.slice(i, s.start));
+    const col = colorFor(s.type);
+    out += `<mark style="background:${col}" title="${esc(s.type)} → ${esc(s.placeholder)}">${esc(text.slice(s.start, s.end))}</mark>`;
+    i = s.end; used.add(s.type);
+  }
+  out += esc(text.slice(i));
+  $('out-highlight').innerHTML = out;
+  const legend = $('legend'); legend.innerHTML='';
+  [...used].sort().forEach(t=>{ const e=document.createElement('span'); e.style.background=colorFor(t); e.textContent=t; legend.appendChild(e); });
+}
+
+function renderTrace(d){
+  const box = $('out-trace'); box.innerHTML='';
+  if (!d.trace || !d.trace.length){ box.innerHTML='<span class="muted">No trace.</span>'; return; }
+  for (const ch of d.trace){
+    const c = document.createElement('div'); c.className='chunk';
+    c.innerHTML = `<div class="hd">Chunk ${ch.index} · words ${ch.start_word}–${ch.end_word}</div>`;
+    for (const p of ch.passes){
+      const found = Object.entries(p.found);
+      const total = found.reduce((a,[,v])=>a+v.length,0);
+      const pass = document.createElement('div'); pass.className='pass';
+      let chips = found.map(([t,vs]) =>
+        vs.map(v=>`<span class="chip" title="${esc(t)}"><span style="color:${colorFor(t)}">${esc(t)}</span>: ${esc(v)}</span>`).join('')
+      ).join('');
+      if (!chips) chips = '<span class="muted">nothing new found</span>';
+      pass.innerHTML = `<div class="pt">Pass ${p.pass_index} · ${total} new span(s) ${p.pass_index>0?'(already-found entities masked in input)':''}</div>`
+        + `<div class="chips">${chips}</div>`
+        + `<details><summary>input text seen by the model this pass</summary><pre class="note" style="margin-top:6px">${esc(p.input_text)}</pre></details>`;
+      c.appendChild(pass);
+    }
+    box.appendChild(c);
+  }
+}
+
+async function run(){
+  const text = $('text').value;
+  if (!text.trim()){ $('status').textContent = 'Please provide a transcript.'; return; }
+  $('run').disabled = true; $('status').innerHTML = '<span class="muted">Running pipeline…</span>';
+  const body = {
+    text,
+    backend: $('backend').value,
+    model: $('model').value || undefined,
+    profile: $('profile').value,
+    passes: Number($('passes').value),
+    max_words: Number($('maxwords').value),
+    temperature: Number($('temp').value),
+  };
+  try {
+    const r = await fetch('/api/deidentify', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body)});
+    const d = await r.json();
+    if (d.error){ $('status').innerHTML = `<span class="err">${esc(d.error)}</span>`; $('run').disabled=false; return; }
+    $('results').style.display='block';
+    renderSummary(d); renderRedacted(d); renderEntities(d); renderHighlight(d); renderTrace(d);
+    $('out-raw').textContent = JSON.stringify(d, null, 2);
+    $('status').innerHTML = '<span style="color:var(--accent2)">Done.</span>';
+  } catch(e){
+    $('status').innerHTML = `<span class="err">${esc(String(e))}</span>`;
+  } finally { $('run').disabled=false; }
+}
+
+$('file').addEventListener('change', (ev) => {
+  const f = ev.target.files[0]; if(!f) return;
+  const rd = new FileReader(); rd.onload = () => $('text').value = rd.result; rd.readAsText(f);
+});
+$('loadsample').onclick = () => $('text').value = SAMPLE;
+$('backend').addEventListener('change', () => {
+  const off = $('backend').value === 'offline';
+  $('model').disabled = off;
+});
+$('run').onclick = run;
+
+setupTabs();
+loadConfig();
+</script>
+</body>
+</html>

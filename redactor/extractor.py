@@ -22,7 +22,8 @@ PHI/PII. Extracted sets from all passes/chunks are unioned.
 
 from __future__ import annotations
 
-from typing import Dict, Iterator, List, Tuple
+from dataclasses import dataclass, field
+from typing import Dict, Iterator, List, Optional, Tuple
 
 from .chunking import chunk_text
 from .config import RedactORConfig
@@ -64,6 +65,26 @@ class FactDictionary:
         return len(self._d)
 
 
+@dataclass
+class PassTrace:
+    """State of a single extraction pass over one chunk."""
+
+    pass_index: int
+    input_text: str  # the (progressively masked) text the model saw this pass
+    found: Dict[str, List[str]] = field(default_factory=dict)  # new this pass
+
+
+@dataclass
+class ChunkTrace:
+    """State of one chunk across all its passes."""
+
+    index: int
+    start_word: int
+    end_word: int
+    text: str
+    passes: List[PassTrace] = field(default_factory=list)
+
+
 class AutoDeID:
     """LLM-based PHI/PII extractor (the Auto De-ID component)."""
 
@@ -77,17 +98,25 @@ class AutoDeID:
         self.registry = registry
         self.config = config
 
-    def extract(self, text: str) -> FactDictionary:
-        """Run multi-chunk, multi-pass extraction and return the fact dict ``D``."""
+    def run(
+        self, text: str, collect_trace: bool = False
+    ) -> Tuple[FactDictionary, List[ChunkTrace]]:
+        """Core multi-chunk, multi-pass extraction (Algorithm 1, lines 1-7).
+
+        Returns the fact dictionary ``D`` and, if ``collect_trace`` is set, a
+        per-chunk / per-pass trace of the intermediate states.
+        """
         fact_dict = FactDictionary()
+        traces: List[ChunkTrace] = []
         if not text or not text.strip():
-            return fact_dict
+            return fact_dict, traces
 
         chunks = chunk_text(
             text, self.config.max_words, self.config.chunk_overlap_words
         )
-        for chunk in chunks:
+        for ci, chunk in enumerate(chunks):
             working = chunk.text
+            pass_traces: List[PassTrace] = []
             for pass_index in range(self.config.max_passes):
                 prompt = build_auto_deid_prompt(
                     working, self.registry, pass_index=pass_index
@@ -104,6 +133,11 @@ class AutoDeID:
                         found[etype] = spans
                         fact_dict.add(etype, spans)
 
+                if collect_trace:
+                    pass_traces.append(
+                        PassTrace(pass_index, working, {k: list(v) for k, v in found.items()})
+                    )
+
                 if not found:
                     # Nothing new this pass; further passes see the same text
                     # and would not help.
@@ -113,6 +147,16 @@ class AutoDeID:
                 if pass_index + 1 < self.config.max_passes:
                     working = apply_redaction(working, found, self.registry)
 
+            if collect_trace:
+                traces.append(
+                    ChunkTrace(ci, chunk.start_word, chunk.end_word, chunk.text, pass_traces)
+                )
+
+        return fact_dict, traces
+
+    def extract(self, text: str) -> FactDictionary:
+        """Run multi-chunk, multi-pass extraction and return the fact dict ``D``."""
+        fact_dict, _ = self.run(text, collect_trace=False)
         return fact_dict
 
     def redact(self, text: str) -> Tuple[str, FactDictionary]:
@@ -120,3 +164,11 @@ class AutoDeID:
         fact_dict = self.extract(text)
         redacted = apply_redaction(text, fact_dict, self.registry)
         return redacted, fact_dict
+
+    def redact_traced(
+        self, text: str
+    ) -> Tuple[str, FactDictionary, List[ChunkTrace]]:
+        """Like :meth:`redact` but also return the per-chunk/pass trace."""
+        fact_dict, traces = self.run(text, collect_trace=True)
+        redacted = apply_redaction(text, fact_dict, self.registry)
+        return redacted, fact_dict, traces

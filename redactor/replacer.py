@@ -67,6 +67,46 @@ def replace_spans(text: str, items: Iterable[Tuple[str, str]]) -> str:
     return text
 
 
+def locate_spans(text: str, fact_dict, registry: EntityRegistry) -> List[dict]:
+    """Find non-overlapping character spans of every extracted entity in ``text``.
+
+    Used for highlighting the original text in the UI. Longer spans win
+    conflicts (same longest-first rule as redaction). Returns a list of dicts
+    ``{start, end, type, placeholder, text}`` sorted by position.
+    """
+    items = fact_dict.items() if hasattr(fact_dict, "items") else fact_dict
+    candidates: List[Tuple[int, str, str]] = []  # (length, type, span)
+    for etype, spans in items:
+        if registry.placeholder(etype) is None:
+            continue
+        for span in spans:
+            if span and span.strip():
+                candidates.append((len(span), etype, span))
+
+    claimed: List[Tuple[int, int]] = []
+    results: List[dict] = []
+
+    def overlaps(s: int, e: int) -> bool:
+        return any(not (e <= cs or s >= ce) for cs, ce in claimed)
+
+    for _length, etype, span in sorted(candidates, key=lambda c: c[0], reverse=True):
+        pattern = _boundary_pattern(span)
+        for m in pattern.finditer(text):
+            s, e = m.start(), m.end()
+            if overlaps(s, e):
+                continue
+            claimed.append((s, e))
+            results.append({
+                "start": s,
+                "end": e,
+                "type": etype,
+                "placeholder": registry.placeholder(etype),
+                "text": m.group(),
+            })
+    results.sort(key=lambda r: r["start"])
+    return results
+
+
 def apply_redaction(text: str, fact_dict, registry: EntityRegistry) -> str:
     """Redact ``text`` by masking every extracted span with its placeholder.
 
