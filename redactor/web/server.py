@@ -1,9 +1,11 @@
 """A dependency-free HTTP server exposing the RedactOR De-ID pipeline.
 
 Endpoints:
-    GET  /                 -> the single-page UI.
-    GET  /api/config       -> server defaults + available models (gemma picked).
-    POST /api/deidentify    -> run the pipeline (with full trace) on posted text.
+    GET  /                     -> the single-page UI.
+    GET  /api/v1/config        -> server defaults + available models (gemma picked).
+    POST /api/v1/deidentify    -> run the pipeline (with full trace) on posted text.
+
+All API routes are versioned under ``/api/<version>/``; see ``API_V1_PREFIX``.
 
 Run via the CLI: ``redactor serve`` (defaults to vLLM on
 http://localhost:11436/v1 and auto-selects the gemma model id).
@@ -25,6 +27,8 @@ from ..llm.openai_client import OpenAIClient
 from ..pipeline import RedactOR
 
 _STATIC_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
+
+API_V1_PREFIX = "/api/v1"
 
 
 @dataclass
@@ -114,30 +118,43 @@ class _Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def _route(self):
+        """Request path without query string or trailing slash."""
+        return self.path.split("?", 1)[0].rstrip("/") or "/"
+
     # -- routes --------------------------------------------------------------
     def do_GET(self):
-        if self.path in ("/", "/index.html"):
+        path = self._route()
+        if path in ("/", "/index.html"):
             self._send_file(os.path.join(_STATIC_DIR, "index.html"), "text/html; charset=utf-8")
-        elif self.path.startswith("/api/config"):
-            cfg = self.server.server_config
-            models = list_models(cfg.base_url) if cfg.backend != "offline" else []
-            self._send_json({
-                "backend": cfg.backend,
-                "base_url": cfg.base_url,
-                "model": cfg.model or pick_gemma(models),
-                "models": models,
-                "profile": cfg.profile,
-                "max_passes": cfg.max_passes,
-                "max_words": cfg.max_words,
-                "temperature": cfg.temperature,
-            })
+        elif path == f"{API_V1_PREFIX}/config":
+            self._v1_config()
         else:
             self.send_error(404, "Not found")
 
     def do_POST(self):
-        if self.path.rstrip("/") != "/api/deidentify":
+        path = self._route()
+        if path == f"{API_V1_PREFIX}/deidentify":
+            self._v1_deidentify()
+        else:
             self.send_error(404, "Not found")
-            return
+
+    # -- v1 handlers ---------------------------------------------------------
+    def _v1_config(self):
+        cfg = self.server.server_config
+        models = list_models(cfg.base_url) if cfg.backend != "offline" else []
+        self._send_json({
+            "backend": cfg.backend,
+            "base_url": cfg.base_url,
+            "model": cfg.model or pick_gemma(models),
+            "models": models,
+            "profile": cfg.profile,
+            "max_passes": cfg.max_passes,
+            "max_words": cfg.max_words,
+            "temperature": cfg.temperature,
+        })
+
+    def _v1_deidentify(self):
         try:
             length = int(self.headers.get("Content-Length", 0))
             payload = json.loads(self.rfile.read(length).decode("utf-8")) if length else {}

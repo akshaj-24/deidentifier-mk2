@@ -108,6 +108,59 @@ cat note.txt | redactor text --backend openai --json # GPT-4o
 redactor record --record rec.json --schema schema.json
 ```
 
+## Web UI & HTTP API
+
+`redactor serve` starts a dependency-free HTTP server: a single-page UI at `/`
+to upload a transcript and inspect every De-ID stage, plus a JSON API.
+
+```bash
+redactor serve                                   # vLLM at http://localhost:11436/v1, model auto-detected (prefers gemma)
+redactor serve --backend offline --port 8000     # no LLM needed
+redactor serve --backend openai --base-url https://api.openai.com/v1 --model gpt-4o --api-key $OPENAI_API_KEY
+```
+
+Other flags: `--host` (default `127.0.0.1`), `--profile clinical|production`,
+`--passes`, `--max-words`, `--temperature`.
+
+### API v1
+
+All endpoints are versioned under `/api/v1/`.
+
+| Method | Path | Description |
+| --- | --- | --- |
+| `GET` | `/api/v1/config` | Server defaults and the models available at `base_url` |
+| `POST` | `/api/v1/deidentify` | Run the pipeline (with full trace) on posted text |
+
+**`GET /api/v1/config`** returns `backend`, `base_url`, `model`, `models`,
+`profile`, `max_passes`, `max_words`, `temperature`.
+
+**`POST /api/v1/deidentify`**: the JSON body needs `text`. Any of the other
+fields override the server defaults for that request only:
+
+| Field | Type | Default |
+| --- | --- | --- |
+| `text` | string (required) | — |
+| `backend` | `vllm` \| `openai` \| `offline` | server `--backend` |
+| `profile` | `clinical` \| `production` | server `--profile` |
+| `model` | string | server `--model` / auto-detected |
+| `base_url` | string | server `--base-url` |
+| `api_key` | string | server `--api-key` |
+| `passes` | int | server `--passes` |
+| `max_words` | int | server `--max-words` |
+| `temperature` | float | server `--temperature` |
+
+```bash
+curl -s http://127.0.0.1:8000/api/v1/deidentify \
+  -H 'Content-Type: application/json' \
+  -d '{"text": "Mr. John Smith, aged 76, called (415) 555-9087 on 01/02/2024.", "backend": "offline"}'
+```
+
+The response has `original_text`, `redacted_text`, `entities`,
+`entity_categories`, `num_chunks`, `num_passes`, `spans`, `config` and
+`trace`, which records each chunk and pass. Errors come back as
+`{"error": "..."}`: `400` for invalid JSON or empty `text`, and `500` for
+backend or connection failures.
+
 ## Entity taxonomy
 
 - `clinical` profile (default): a superset aligned to the **7 i2b2 2014

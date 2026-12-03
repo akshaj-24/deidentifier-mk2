@@ -167,7 +167,7 @@ function colorFor(type){
 
 async function loadConfig(){
   try {
-    const r = await fetch('/api/config'); const c = await r.json();
+    const r = await fetch('/api/v1/config'); const c = await r.json();
     $('backend').value = c.backend === 'offline' ? 'offline' : 'vllm';
     $('passes').value = c.max_passes; $('maxwords').value = c.max_words; $('temp').value = c.temperature;
     $('profile').value = c.profile;
@@ -181,7 +181,7 @@ async function loadConfig(){
       const o = document.createElement('option'); o.value=''; o.textContent='(no models — offline)'; sel.appendChild(o);
     }
     $('cfgnote').textContent = `Server backend: ${c.backend} @ ${c.base_url || 'n/a'} · selected model: ${c.model || '(none)'}`;
-  } catch(e){ $('cfgnote').textContent = 'Could not load /api/config'; }
+  } catch(e){ $('cfgnote').textContent = 'Could not load /api/v1/config'; }
 }
 
 function setupTabs(){
@@ -283,7 +283,7 @@ async function run(){
     temperature: Number($('temp').value),
   };
   try {
-    const r = await fetch('/api/deidentify', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body)});
+    const r = await fetch('/api/v1/deidentify', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body)});
     const d = await r.json();
     if (d.error){ $('status').innerHTML = `<span class="err">${esc(d.error)}</span>`; $('run').disabled=false; return; }
     $('results').style.display='block';
