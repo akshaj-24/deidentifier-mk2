@@ -12,7 +12,7 @@ it installed.
 from __future__ import annotations
 
 import os
-from typing import Optional
+from typing import Any, Dict, Optional
 
 from .base import LLMClient
 
@@ -54,23 +54,41 @@ class OpenAIClient(LLMClient):
             timeout=self.request_timeout,
         )
 
-    def complete(self, prompt: str, *, temperature: float = 0.0) -> str:
+    def complete(
+        self,
+        prompt: str,
+        *,
+        temperature: float = 0.0,
+        json_schema: Optional[Dict[str, Any]] = None,
+    ) -> str:
         self._ensure_client()
         kwargs = dict(
             model=self.model,
             temperature=temperature,
             messages=[{"role": "user", "content": prompt}],
         )
-        if self.use_json_mode:
-            kwargs["response_format"] = {"type": "json_object"}
-        try:
-            resp = self._client.chat.completions.create(**kwargs)
-        except Exception:
-            # Some OpenAI-compatible servers reject response_format; retry
-            # once without JSON mode.
-            if self.use_json_mode:
+        # Most constrained format first; fall back if the server rejects it.
+        formats = []
+        if json_schema is not None:
+            formats.append({
+                "type": "json_schema",
+                "json_schema": {"name": "output", "schema": json_schema},
+            })
+        if self.use_json_mode or json_schema is not None:
+            formats.append({"type": "json_object"})
+        formats.append(None)
+
+        last_exc: Optional[Exception] = None
+        for fmt in formats:
+            if fmt is None:
                 kwargs.pop("response_format", None)
-                resp = self._client.chat.completions.create(**kwargs)
             else:
-                raise
-        return resp.choices[0].message.content or ""
+                kwargs["response_format"] = fmt
+            try:
+                resp = self._client.chat.completions.create(**kwargs)
+                return resp.choices[0].message.content or ""
+            except Exception as exc:
+                # Some OpenAI-compatible servers reject response_format;
+                # retry with a looser one.
+                last_exc = exc
+        raise last_exc  # type: ignore[misc]

@@ -106,7 +106,7 @@ class DeterministicDeIDEngine(LLMClient):
     def _allowed(self, etype: str) -> bool:
         return self.registry is None or self.registry.has(etype)
 
-    def complete(self, prompt: str, *, temperature: float = 0.0) -> str:
+    def complete(self, prompt: str, *, temperature: float = 0.0, json_schema=None) -> str:
         text = extract_input_text(prompt)
         found = self.extract(text)
         # Emit every allowed key (empty lists included), matching the format
