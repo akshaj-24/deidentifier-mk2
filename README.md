@@ -243,11 +243,28 @@ split was not used. Word-level, type ignored:
 | F1 | 90.45% | 95.97% |
 
 Of 38,581 gold identifiers, 98.85% were fully redacted and 15 were missed.
-\*Adjusted excludes credential words the corpus labels (`MBBS`), label words v1
-keeps as context (`NHS number`, `years old`), and v1's extra types the corpus
-does not annotate (marital status, parenthood, race/ethnicity). Most remaining
-over-redaction is relative dates (`3 days`, `yesterday`), generic department
-names and emergency numbers. Details: `MedDeID_data/v1_full/ANALYSIS.md`.
+
+\*The **raw** scores are what `run_meddeid_eval.py score` writes to
+`scores.json`. The **adjusted** scores were computed by hand afterwards, in
+`ANALYSIS.md`, and are not produced by the script. They remove three kinds of
+disagreement about where the corpus draws its lines, which are neither leaks
+nor harmful over-redaction:
+
+| Adjustment | Words | Why |
+| --- | --- | --- |
+| `MBBS` removed from the gold set | 418 missed words | The corpus counts the degree as part of a clinician's name (`Dr Kamaia CARTWRIGHT, MBBS`). v1 masks the name and leaves the degree. A degree alone does not identify anyone. All 418 are in en-GB notes. |
+| Label words next to a correct span not counted as false positives | 6,337 | v1 extracts identifiers with context, as the paper prescribes (`NHS number: 0003239846`, `76 years old`). The corpus marks only the value. |
+| v1's extra types not counted as false positives | 5,662 | The clinical profile also masks MARITAL_STATUS, PARENTHOOD, RACE and ETHNICITY (`spouse`, `partner`, `mother`, `adult child`). The corpus does not annotate these, so every one counts against precision. v1 masks them on purpose, so this is a policy choice, not an extraction error. |
+
+Raw counts are 97,572 true-positive words, 451 false-negative words and 20,157
+false-positive words. Adjusted recall is 97,572 / (97,572 + 33) and adjusted
+precision is 97,572 / (97,572 + 8,158). Report raw scores alongside adjusted
+ones: only the raw scores are comparable with other systems scored on this
+corpus.
+
+The 8,158 false-positive words left after adjusting are real over-redaction,
+mostly relative dates (`3 days`, `yesterday`), generic department names and
+emergency numbers (`999`, `911`). Details: `MedDeID_data/v1_full/ANALYSIS.md`.
 
 **SPIT interviews (3–4 Dec 2026)**: 268 synthetic DM interview transcripts.
 After hand triage of the audit's flags, v1 leaves 5 real identifiers and v2
