@@ -161,6 +161,46 @@ The response has `original_text`, `redacted_text`, `entities`,
 `{"error": "..."}`: `400` for invalid JSON or empty `text`, and `500` for
 backend or connection failures.
 
+## v2: person-centric De-ID (`redactor/v2/`)
+
+v2 is a separate pipeline that tracks **who** each identifier is about. It
+builds a graph of the people in a document and redacts every identifying
+mention, attached to a person or not.
+
+| Step | Done by | What happens |
+| --- | --- | --- |
+| 1. Roster | LLM, whole document | List the people: the subject, clinicians, family, others (named or not) |
+| 2. Mentions | LLM, per chunk × pass | Copy each identifying span verbatim, with its type and `about`: `P#`, `NEW: <description>` or `NONE` |
+| 3. Locate | code | Exact offsets, placed inside the chunk that tagged them, then a document-wide sweep for recall |
+| 4. Profiles | code | Each person's names, attributes and context come only from their tagged mentions |
+| 5. Redact | code | Every mention is masked as `[TYPE:P#]` (or `[TYPE]` when unattached or with `--plain`) |
+
+Both LLM calls return flat lists under a JSON schema (sent as vLLM / OpenAI
+structured output), so they run reliably on a ~30B local model. Identifier
+types are a small, coarse set (`NAME`, `AGE`, `BIRTH_DATE`, `DEATH_DATE`,
+`OCCUPATION`, `MARITAL_STATUS`, `PARENTHOOD`, `RACE_ETHNICITY`, `DATE`,
+`LOCATION`, `ADDRESS`, `ORGANIZATION`, `CONTACT`, `ID`).
+
+```bash
+redactor v2 --input note.txt                                  # offline rule-based stand-in
+redactor v2 --input note.txt --backend local --base-url http://localhost:11436/v1 --model <id> --json
+```
+
+```python
+from redactor.v2 import PersonDeID, V2Config
+result = PersonDeID(client).deidentify(text)
+result.redacted_text   # "... [NAME:P1] ... [AGE:P3] ..."
+result.people          # [Person(id="P1", role="subject", names=[...], attributes={...}), ...]
+```
+
+Over HTTP: `POST /api/v2/deidentify` takes the same body as v1, plus optional
+`placeholder_style` (`person` | `plain`) and `trace` (bool). It returns
+`people`, `mentions`, `unattached_mention_ids`, `redacted_text`, `stats` and
+`config`.
+
+> The people graph is a concentrated profile of each individual. Treat it as
+> raw PHI and never ship it alongside de-identified output.
+
 ## Entity taxonomy
 
 - `clinical` profile (default): a superset aligned to the **7 i2b2 2014
@@ -183,7 +223,7 @@ paper's recall/precision come from.
 ## Tests & demo
 
 ```bash
-python -m pytest -q        # 31 tests
+python -m pytest -q        # 45 tests
 python examples/run_demo.py
 ```
 

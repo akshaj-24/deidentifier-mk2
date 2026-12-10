@@ -97,6 +97,14 @@ def main(argv=None) -> int:
                        help="Path to A.9.1-style schema definition JSON.")
     _add_common(p_rec)
 
+    p_v2 = sub.add_parser("v2", help="v2 person-centric De-ID (people graph + redaction).")
+    p_v2.add_argument("--input", "-i", default="-", help="Input file (default: stdin).")
+    p_v2.add_argument("--json", action="store_true",
+                      help="Emit the full result (people, mentions, stats) as JSON.")
+    p_v2.add_argument("--plain", action="store_true",
+                      help="Use [TYPE] masks instead of [TYPE:P#].")
+    _add_common(p_v2)
+
     p_serve = sub.add_parser("serve", help="Launch the De-ID web UI.")
     p_serve.add_argument("--host", default="127.0.0.1")
     p_serve.add_argument("--port", type=int, default=8000)
@@ -124,6 +132,23 @@ def main(argv=None) -> int:
             api_key=args.api_key, profile=args.profile, max_passes=args.passes,
             max_words=args.max_words, temperature=args.temperature,
         ))
+        return 0
+
+    if args.command == "v2":
+        from .v2 import OfflinePersonEngine, PersonDeID, V2Config
+        client = (OfflinePersonEngine() if args.backend == "deterministic"
+                  else OpenAIClient(model=args.model, api_key=args.api_key,
+                                    base_url=args.base_url, request_timeout=240.0))
+        v2 = PersonDeID(client, V2Config(
+            max_words=args.max_words, max_passes=args.passes,
+            temperature=args.temperature,
+            placeholder_style="plain" if args.plain else "person",
+        ))
+        result = v2.deidentify(_read_input(args.input))
+        if args.json:
+            print(json.dumps(result.to_dict(), indent=2, ensure_ascii=False))
+        else:
+            print(result.redacted_text)
         return 0
 
     pipeline = _build_pipeline(args)

@@ -4,6 +4,7 @@ Endpoints:
     GET  /                     -> the single-page UI.
     GET  /api/v1/config        -> server defaults + available models (gemma picked).
     POST /api/v1/deidentify    -> run the pipeline (with full trace) on posted text.
+    POST /api/v2/deidentify    -> v2 person-centric De-ID: people graph + redaction.
 
 All API routes are versioned under ``/api/<version>/``; see ``API_V1_PREFIX``.
 
@@ -25,10 +26,12 @@ from ..entities import get_profile
 from ..llm.deterministic import DeterministicDeIDEngine
 from ..llm.openai_client import OpenAIClient
 from ..pipeline import RedactOR
+from ..v2 import OfflinePersonEngine, PersonDeID, V2Config
 
 _STATIC_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
 
 API_V1_PREFIX = "/api/v1"
+API_V2_PREFIX = "/api/v2"
 
 
 @dataclass
@@ -90,6 +93,26 @@ def _build_pipeline(cfg: ServerConfig, overrides: dict) -> RedactOR:
     return RedactOR(client=client, config=config, registry=registry)
 
 
+def _build_v2_pipeline(cfg: ServerConfig, overrides: dict) -> PersonDeID:
+    backend = overrides.get("backend", cfg.backend)
+    config = V2Config(
+        max_words=int(overrides.get("max_words", cfg.max_words)),
+        max_passes=int(overrides.get("passes", cfg.max_passes)),
+        temperature=float(overrides.get("temperature", cfg.temperature)),
+        placeholder_style=overrides.get("placeholder_style", "person"),
+    )
+    if backend == "offline":
+        client = OfflinePersonEngine()
+    else:  # vllm / openai (OpenAI-compatible)
+        client = OpenAIClient(
+            model=overrides.get("model") or cfg.model or "gpt-4o",
+            api_key=overrides.get("api_key") or cfg.api_key or "not-needed",
+            base_url=overrides.get("base_url") or cfg.base_url,
+            request_timeout=240.0,
+        )
+    return PersonDeID(client, config)
+
+
 class _Handler(BaseHTTPRequestHandler):
     server_config: ServerConfig  # set on the server instance
 
@@ -136,6 +159,8 @@ class _Handler(BaseHTTPRequestHandler):
         path = self._route()
         if path == f"{API_V1_PREFIX}/deidentify":
             self._v1_deidentify()
+        elif path == f"{API_V2_PREFIX}/deidentify":
+            self._v2_deidentify()
         else:
             self.send_error(404, "Not found")
 
@@ -154,24 +179,42 @@ class _Handler(BaseHTTPRequestHandler):
             "temperature": cfg.temperature,
         })
 
-    def _v1_deidentify(self):
+    def _read_text_payload(self):
+        """Parse a ``{"text": ...}`` JSON body; send a 400 and return None if invalid."""
         try:
             length = int(self.headers.get("Content-Length", 0))
             payload = json.loads(self.rfile.read(length).decode("utf-8")) if length else {}
         except (ValueError, json.JSONDecodeError):
             self._send_json({"error": "Invalid JSON body"}, status=400)
-            return
-
-        text = payload.get("text", "")
+            return None
+        text = payload.get("text", "") if isinstance(payload, dict) else ""
         if not isinstance(text, str) or not text.strip():
             self._send_json({"error": "No transcript text provided"}, status=400)
-            return
+            return None
+        return payload
 
+    def _v1_deidentify(self):
+        payload = self._read_text_payload()
+        if payload is None:
+            return
+        text = payload["text"]
         try:
             pipeline = _build_pipeline(self.server.server_config, payload)
             result = pipeline.deidentify_text(text, trace=True)
             self._send_json(result.to_dict())
         except Exception as exc:  # surface backend/connection errors to the UI
+            self._send_json({"error": f"{type(exc).__name__}: {exc}"}, status=500)
+
+    # -- v2 handlers ---------------------------------------------------------
+    def _v2_deidentify(self):
+        payload = self._read_text_payload()
+        if payload is None:
+            return
+        try:
+            pipeline = _build_v2_pipeline(self.server.server_config, payload)
+            result = pipeline.deidentify(payload["text"], trace=bool(payload.get("trace", False)))
+            self._send_json(result.to_dict())
+        except Exception as exc:  # surface backend/connection errors
             self._send_json({"error": f"{type(exc).__name__}: {exc}"}, status=500)
 
 
