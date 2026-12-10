@@ -16,6 +16,12 @@ Phase 2 (``score``) compares predicted character spans with gold spans:
   it is covered, "partial" if some are, "missed" if none are.
 * Type-aware token-level P/R/F1 per i2b2-style category, after mapping both
   taxonomies onto NAME / ID / DATE / AGE / CONTACT / LOCATION / PROFESSION.
+* Timing: seconds per note (mean / median / p90 / p95 / max), per 100 words and
+  by chunk count, model calls per note, and wall-clock throughput from
+  ``run_segments.json`` (one entry per ``run`` invocation).
+
+Flags: ``--parallel`` sends each note's chunks to the model concurrently;
+``--no-filter`` and ``--mask-full-span`` restore the original v1 behaviour.
 """
 
 from __future__ import annotations
@@ -91,14 +97,27 @@ def run(args) -> None:
     if not model:
         raise SystemExit(f"No model advertised at {BASE_URL}/models")
     cfg = RedactORConfig(model=model, entity_profile=args.profile,
-                         max_passes=args.passes, max_words=args.max_words)
-    (pred_path.parent / "run_config.json").write_text(json.dumps({
+                         max_passes=args.passes, max_words=args.max_words,
+                         parallel_chunks=args.parallel,
+                         filter_spans=not args.no_filter,
+                         mask_value_only=not args.mask_full_span)
+    run_config = {
         "model": model, "base_url": BASE_URL, "profile": args.profile,
         "max_passes": args.passes, "max_words": args.max_words,
         "chunk_overlap_words": cfg.chunk_overlap_words,
         "temperature": cfg.temperature, "limit": args.limit, "seed": args.seed,
-        "n_docs": len(docs),
-    }, indent=2) + "\n")
+        "n_docs": len(docs), "parallel_chunks": cfg.parallel_chunks,
+        "filter_spans": cfg.filter_spans, "mask_value_only": cfg.mask_value_only,
+    }
+    cfg_path = pred_path.parent / "run_config.json"
+    if done and cfg_path.exists():
+        old = json.loads(cfg_path.read_text())
+        changed = {k: (old.get(k), v) for k, v in run_config.items() if old.get(k) != v}
+        if changed:
+            raise SystemExit(
+                f"{pred_path} already holds results from different settings "
+                f"{changed}; use a new --tag.")
+    cfg_path.write_text(json.dumps(run_config, indent=2) + "\n")
 
     local = threading.local()
 
@@ -121,17 +140,27 @@ def run(args) -> None:
                                "type": s["type"], "text": s["text"]}
                               for s in res.spans],
                     "redacted_text": res.redacted_text,
+                    # wall time including any retries
                     "seconds": round(time.time() - t0, 2),
+                    # time for the successful De-ID attempt
+                    "deid_seconds": res.timing["seconds"],
+                    "llm_calls": res.timing["llm_calls"],
+                    "llm_seconds": res.timing["llm_seconds"],
+                    "chunk_seconds": res.timing["chunk_seconds"],
+                    "num_chunks": res.num_chunks,
+                    "words": len(doc["text"].split()),
+                    "attempts": attempt + 1,
                 }
             except Exception as exc:  # noqa: BLE001 - logged and retried
                 last = exc
                 time.sleep(2 * (attempt + 1))
         return {"document_id": doc["document_id"], "error": repr(last)}
 
-    print(f"model={model} docs={len(docs)} todo={len(todo)} workers={args.workers}",
-          flush=True)
+    print(f"model={model} docs={len(docs)} todo={len(todo)} workers={args.workers} "
+          f"parallel_chunks={cfg.parallel_chunks}", flush=True)
     lock = threading.Lock()
     t0 = time.time()
+    started = time.strftime("%Y-%m-%dT%H:%M:%S%z")
     n = errors = 0
     with pred_path.open("a", encoding="utf-8") as fh, \
             ThreadPoolExecutor(args.workers) as pool:
@@ -147,6 +176,72 @@ def run(args) -> None:
                     eta = (len(todo) - n) / rate if rate else 0
                     print(f"{n}/{len(todo)} errors={errors} {rate:.2f} doc/s "
                           f"eta={eta / 60:.1f} min", flush=True)
+
+    # One entry per invocation, so resumed runs keep every segment's wall time.
+    seg_path = pred_path.parent / "run_segments.json"
+    segments = json.loads(seg_path.read_text()) if seg_path.exists() else []
+    segments.append({"started": started,
+                     "ended": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
+                     "wall_seconds": round(time.time() - t0, 1),
+                     "notes": n, "errors": errors, "workers": args.workers})
+    seg_path.write_text(json.dumps(segments, indent=2) + "\n")
+
+
+# ------------------------------------------------------------------------ timing
+def _pct(values: List[float], q: float) -> float:
+    if not values:
+        return 0.0
+    v = sorted(values)
+    return v[min(len(v) - 1, int(round(q * (len(v) - 1))))]
+
+
+def _summary(values: List[float]) -> Dict[str, float]:
+    if not values:
+        return {"n": 0}
+    return {"n": len(values),
+            "mean": round(sum(values) / len(values), 2),
+            "median": round(_pct(values, 0.5), 2),
+            "p90": round(_pct(values, 0.9), 2),
+            "p95": round(_pct(values, 0.95), 2),
+            "max": round(max(values), 2)}
+
+
+def timing_report(preds: Dict[str, dict], docs: List[dict], out_dir: Path) -> dict:
+    """Per-note De-ID time, by chunk count, plus wall-clock throughput."""
+    words = {d["document_id"]: len(d["text"].split()) for d in docs}
+    secs, per100, calls = [], [], []
+    by_chunks: Dict[int, List[float]] = defaultdict(list)
+    for doc_id, rec in preds.items():
+        # Older runs only stored "seconds" (wall time incl. retries).
+        sec = rec.get("deid_seconds", rec.get("seconds"))
+        if sec is None:
+            continue
+        secs.append(sec)
+        per100.append(100 * sec / max(1, words.get(doc_id, 1)))
+        if "llm_calls" in rec:
+            calls.append(rec["llm_calls"])
+        if "num_chunks" in rec:
+            by_chunks[rec["num_chunks"]].append(sec)
+    report = {
+        "seconds_per_note": _summary(secs),
+        "seconds_per_100_words": _summary(per100),
+        "seconds_per_note_by_chunks": {str(k): _summary(v)
+                                       for k, v in sorted(by_chunks.items())},
+        "llm_calls_per_note": _summary(calls) if calls else None,
+    }
+    seg_path = out_dir / "run_segments.json"
+    if seg_path.exists():
+        segments = json.loads(seg_path.read_text())
+        wall = sum(s["wall_seconds"] for s in segments)
+        notes = sum(s["notes"] for s in segments)
+        report["wall_clock"] = {
+            "segments": len(segments), "wall_seconds": round(wall, 1),
+            "notes": notes,
+            "notes_per_second": round(notes / wall, 3) if wall else None,
+            "effective_seconds_per_note": round(wall / notes, 2) if notes else None,
+            "workers": sorted({s["workers"] for s in segments}),
+        }
+    return report
 
 
 # ------------------------------------------------------------------------- score
@@ -263,13 +358,14 @@ def score(args) -> None:
         "top_false_positive_spans": fp_examples.most_common(40),
         "top_leaks_by_label": {lab: c.most_common(8)
                                for lab, c in miss_examples.items()},
+        "timing": timing_report(preds, docs, out_dir),
     }
     (out_dir / "scores.json").write_text(json.dumps(report, indent=2,
                                                     ensure_ascii=False) + "\n")
     print(json.dumps({k: report[k] for k in
                       ("n_docs", "binary_token", "binary_token_by_locale",
                        "gold_entities", "gold_entities_by_label",
-                       "typed_token_by_category")}, indent=2))
+                       "typed_token_by_category", "timing")}, indent=2))
 
 
 def main(argv: Optional[List[str]] = None) -> int:
@@ -283,6 +379,14 @@ def main(argv: Optional[List[str]] = None) -> int:
     ap.add_argument("--profile", default="clinical")
     ap.add_argument("--passes", type=int, default=2)
     ap.add_argument("--max-words", type=int, default=256)
+    ap.add_argument("--parallel", action="store_true",
+                    help="send each note's chunks to the model concurrently")
+    ap.add_argument("--no-filter", action="store_true",
+                    help="keep DATE spans with no calendar date and short phone "
+                         "codes (original v1 behaviour)")
+    ap.add_argument("--mask-full-span", action="store_true",
+                    help="mask whole extracted spans, label words included "
+                         "(original v1 behaviour)")
     args = ap.parse_args(argv)
     if args.phase in ("run", "both"):
         run(args)

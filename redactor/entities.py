@@ -94,8 +94,13 @@ _CLINICAL_TYPES: List[EntityType] = [
     # --- NAME ---
     EntityType("PERSON", "Any person name: patients, family members, "
                "clinicians, staff. Include titles bound to the name "
-               "(e.g. 'Dr. Mary Smith'). Exclude pronouns and role words "
-               "used without a name (e.g. 'the patient', 'his wife').",
+               "(e.g. 'Dr. Mary Smith'). Extract names in any casing, "
+               "including all-lowercase ('john smith') and ALL-CAPS, and "
+               "names that are also ordinary words ('Hope', 'Rose', 'Will') "
+               "when used as a name. When a name follows a family or "
+               "relationship word ('his mother, Jane Doe'), extract the name "
+               "here on its own. Exclude pronouns and role words used without "
+               "a name (e.g. 'the patient', 'his wife').",
                "NAME"),
     # --- PROFESSION ---
     EntityType("OCCUPATION", "The patient's (or a relative's) profession, "
@@ -107,18 +112,35 @@ _CLINICAL_TYPES: List[EntityType] = [
                "street, city, state and ZIP, e.g. '123 Main St, Palo Alto, "
                "CA 94301'.", "LOCATION"),
     EntityType("LOCATION", "Geographic locations that are not full street "
-               "addresses: city, state, country, region, named places.",
+               "addresses: city, town, village, state, country, region, named "
+               "places. Include single-word place names that look like "
+               "ordinary words ('Reading', 'Bath', 'Normal', 'Liberty'), "
+               "especially in letterheads, addresses and signature blocks.",
                "LOCATION"),
-    EntityType("ORGANIZATION", "Named organizations: hospitals, clinics, "
-               "health systems, companies, schools, e.g. 'Stanford Medical "
-               "Center', 'TechNova Corp'.", "LOCATION"),
+    EntityType("ORGANIZATION", "A specific organization identified by a "
+               "proper name: a hospital, clinic, practice, care home, health "
+               "system, company, school or club, e.g. 'Stanford Medical "
+               "Center', 'Riverside Care Home', 'TechNova Corp'. Do NOT extract "
+               "generic department or service names with no proper name "
+               "('Clinical Genetics Laboratory', 'Pulmonary Medicine Clinic', "
+               "'the cardiology ward'), or national services and authorities "
+               "('NHS', 'NHS 111', 'Medicare', 'Ministry of Health').",
+               "LOCATION"),
     # --- AGE ---
     EntityType("AGE", "The age of a person, with its surrounding context, "
                "e.g. '45-year-old', '53 years old', 'aged 76'. Do NOT extract "
-               "bare numbers that are vitals, dosages or lab values.", "AGE"),
+               "bare numbers that are vitals, dosages or lab values, durations "
+               "('has lived here for 12 years'), or vague age groups with no "
+               "number ('adolescent', 'school-age child').", "AGE"),
     # --- DATE ---
-    EntityType("DATE", "Any calendar date or date component (day, month, "
-               "year), e.g. '03/16/2025', 'March 2024', 'last Tuesday'.",
+    EntityType("DATE", "A calendar date or part of one (day, month and/or "
+               "year), in numbers or words, e.g. '03/16/2025', '16 March', "
+               "'March 2024', 'early June', '2019', and named holidays such as "
+               "'Christmas'. Include a weekday only when it is directly next "
+               "to a date ('Monday 12/03/2021'). Do NOT extract durations "
+               "('3 days', 'about 9 weeks', '48 hours'), relative times "
+               "('today', 'yesterday', 'this morning', 'last week', 'on "
+               "Monday'), clock times ('08:15'), or seasons ('last winter').",
                "DATE"),
     EntityType("BIRTH_DATE_TIME", "A date/time explicitly identified as a "
                "birth date.", "DATE"),
@@ -126,7 +148,9 @@ _CLINICAL_TYPES: List[EntityType] = [
                "date of death.", "DATE"),
     # --- CONTACT ---
     EntityType("TELEPHONE_NUMBER", "Phone or fax numbers in any format, "
-               "e.g. '(650) 555-1234'.", "CONTACT"),
+               "e.g. '(650) 555-1234'. Do NOT extract public emergency or "
+               "helpline short codes ('911', '999', '111', '988').",
+               "CONTACT"),
     EntityType("EMAIL", "Email addresses.", "CONTACT"),
     EntityType("URL", "Web URLs / web addresses.", "CONTACT"),
     EntityType("IP_ADDRESS", "IPv4 or IPv6 addresses.", "CONTACT"),
@@ -139,8 +163,12 @@ _CLINICAL_TYPES: List[EntityType] = [
     EntityType("FIN", "Financial / insurance identifiers, e.g. 'INS-789456123'.",
                "ID"),
     EntityType("GUID", "Generic globally-unique identifiers / account numbers "
-               "not covered by another ID type.", "ID"),
-    EntityType("CERTIFICATE_NUMBER", "License or certificate numbers.", "ID"),
+               "not covered by another ID type, including bare number strings "
+               "that identify a person or record (e.g. a number written after "
+               "a clinician's or patient's name).", "ID"),
+    EntityType("CERTIFICATE_NUMBER", "License, certificate or professional "
+               "registration numbers, including clinician registration "
+               "numbers (e.g. GMC, NPI).", "ID"),
     EntityType("DRIVER_ID_US", "US driver's license numbers.", "ID"),
     EntityType("PASSPORT_NUMBER_US", "US passport numbers.", "ID"),
     EntityType("BANK_ACCOUNT_NUMBER", "Bank account numbers.", "ID"),
@@ -152,9 +180,12 @@ _CLINICAL_TYPES: List[EntityType] = [
                "ID"),
     # --- Indirect identifiers without an i2b2 category (still redacted) ---
     EntityType("MARITAL_STATUS", "Marital status words tied to the patient, "
-               "e.g. 'wife', 'husband', 'married', 'widowed'.", None),
-    EntityType("PARENTHOOD", "Parenthood references, e.g. 'mother of three'.",
-               None),
+               "e.g. 'wife', 'husband', 'married', 'widowed'. The relationship "
+               "word only: never include a person's name in this span (put the "
+               "name under PERSON).", None),
+    EntityType("PARENTHOOD", "Parenthood references, e.g. 'mother of three'. "
+               "The relationship words only: never include a person's name in "
+               "this span (put the name under PERSON).", None),
     EntityType("RACE", "Race descriptors.", None),
     EntityType("ETHNICITY", "Ethnicity descriptors.", None),
 ]

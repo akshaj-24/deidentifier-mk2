@@ -108,6 +108,22 @@ cat note.txt | redactor text --backend openai --json # GPT-4o
 redactor record --record rec.json --schema schema.json
 ```
 
+v1 options for `text`, `record` and `serve`:
+
+| Flag | Effect |
+| --- | --- |
+| `--parallel` | Send a note's chunks to the model at the same time (the paper does this; the default sends them one after another). Results are identical either way. |
+| `--no-filter` | Keep DATE spans with no calendar date (`3 days`, `today`, `08:15`) and phone numbers of 4 digits or fewer (`911`). By default these are dropped (`redactor/postfilter.py`). |
+| `--mask-full-span` | Mask the whole extracted span, label words included (`[MEDICAL_RECORD_NUMBER]`). By default only the value is masked (`NHS number [MEDICAL_RECORD_NUMBER]`, `DOB: [DATE]`, `aged [AGE]`). |
+
+`--no-filter --mask-full-span` gives the paper's behaviour. `--json` output and
+the API response include `timing`: total seconds, model calls, seconds spent in
+model calls, and seconds per chunk.
+
+The prompt puts all fixed instructions first and only the pass note and the
+chunk text at the end, so a server with prefix caching (vLLM) can reuse the
+fixed part across chunks, passes and notes.
+
 ## Web UI & HTTP API
 
 `redactor serve` starts a dependency-free HTTP server: a single-page UI at `/`
@@ -120,7 +136,9 @@ redactor serve --backend openai --base-url https://api.openai.com/v1 --model gpt
 ```
 
 Other flags: `--host` (default `127.0.0.1`), `--profile clinical|production`,
-`--passes`, `--max-words`, `--temperature`.
+`--passes`, `--max-words`, `--temperature`, plus the v1 options above. API
+requests can override them per call with `parallel`, `filter_spans` and
+`mask_value_only`.
 
 ### API v1
 
@@ -227,7 +245,7 @@ gemma-4-31B-it on vLLM) and are resumable.
 
 | Script | What it does |
 | --- | --- |
-| `scripts/run_meddeid_eval.py run\|score\|both` | v1 over the [MedDeID English synthetic corpus](https://huggingface.co/datasets/stighellemans/meddeid-english-synthetic-corpus) (CC BY 4.0), then token-level and gold-entity scoring |
+| `scripts/run_meddeid_eval.py run\|score\|both` | v1 over the [MedDeID English synthetic corpus](https://huggingface.co/datasets/stighellemans/meddeid-english-synthetic-corpus) (CC BY 4.0), then token-level and gold-entity scoring, plus a `timing` section (seconds per note, per 100 words and by chunk count; model calls per note; wall-clock throughput). Takes `--parallel`, `--no-filter`, `--mask-full-span`; refuses to add to a `--tag` folder made with different settings. |
 | `scripts/run_meddeid_full.sh` | Full 6,700-note MedDeID run with 24 workers, output in `MedDeID_data/v1_full/` |
 | `scripts/run_spit_deid.py` | Splits SPIT DM interview transcripts on `<STOP>`, runs v1, then has the model audit the output for leftover identifiers |
 | `scripts/run_spit_v2.py` | Runs v2 on the same SPIT conversations, applies v1's audit, and writes a v1 vs v2 comparison |
@@ -265,6 +283,15 @@ corpus.
 The 8,158 false-positive words left after adjusting are real over-redaction,
 mostly relative dates (`3 days`, `yesterday`), generic department names and
 emergency numbers (`999`, `911`). Details: `MedDeID_data/v1_full/ANALYSIS.md`.
+
+**Fixes since that run (not yet re-run on the model):** tighter DATE,
+ORGANIZATION, TELEPHONE_NUMBER, AGE, PERSON, LOCATION, ID and relationship-type
+descriptions in the clinical prompt; the DATE / phone filters; and value-only
+masking. Applying just the filters and value-only masking to the saved 3 Dec
+predictions gives raw precision 91.0% (from 82.9%) and raw recall 99.50% (from
+99.54%). The 38 extra missed words are all `GMC`, a label the corpus counts as
+part of clinician IDs (`GMC 0815888`). The prompt changes need a new model run
+to measure.
 
 **SPIT interviews (3–4 Dec 2026)**: 268 synthetic DM interview transcripts.
 After hand triage of the audit's flags, v1 leaves 5 real identifiers and v2

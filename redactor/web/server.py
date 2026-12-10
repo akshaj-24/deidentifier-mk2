@@ -44,6 +44,9 @@ class ServerConfig:
     max_passes: int = 2
     max_words: int = 256
     temperature: float = 0.0
+    parallel_chunks: bool = False
+    filter_spans: bool = True
+    mask_value_only: bool = True
 
 
 def list_models(base_url: str, timeout: float = 5.0) -> List[str]:
@@ -80,6 +83,9 @@ def _build_pipeline(cfg: ServerConfig, overrides: dict) -> RedactOR:
         temperature=float(overrides.get("temperature", cfg.temperature)),
         entity_profile=profile,
         model=model,
+        parallel_chunks=bool(overrides.get("parallel", cfg.parallel_chunks)),
+        filter_spans=bool(overrides.get("filter_spans", cfg.filter_spans)),
+        mask_value_only=bool(overrides.get("mask_value_only", cfg.mask_value_only)),
     )
 
     if backend == "offline":
@@ -177,6 +183,9 @@ class _Handler(BaseHTTPRequestHandler):
             "max_passes": cfg.max_passes,
             "max_words": cfg.max_words,
             "temperature": cfg.temperature,
+            "parallel": cfg.parallel_chunks,
+            "filter_spans": cfg.filter_spans,
+            "mask_value_only": cfg.mask_value_only,
         })
 
     def _read_text_payload(self):

@@ -45,6 +45,9 @@ def _build_pipeline(args) -> RedactOR:
         temperature=args.temperature,
         entity_profile=args.profile,
         model=args.model,
+        parallel_chunks=args.parallel,
+        filter_spans=not args.no_filter,
+        mask_value_only=not args.mask_full_span,
     )
     registry = get_profile(args.profile)
     client = _build_client(args, registry)
@@ -70,6 +73,18 @@ def _add_common(parser: argparse.ArgumentParser) -> None:
                         help="LLM temperature (default: 0).")
 
 
+def _add_v1_flags(parser: argparse.ArgumentParser) -> None:
+    """Options that only affect the v1 Auto De-ID pipeline."""
+    parser.add_argument("--parallel", action="store_true",
+                        help="Send a note's chunks to the model concurrently.")
+    parser.add_argument("--no-filter", action="store_true",
+                        help="Keep DATE spans with no calendar date and short "
+                             "phone codes (paper behaviour).")
+    parser.add_argument("--mask-full-span", action="store_true",
+                        help="Mask the whole extracted span, label words "
+                             "included (paper behaviour).")
+
+
 def _read_input(path: Optional[str]) -> str:
     if path and path != "-":
         with open(path, "r", encoding="utf-8") as fh:
@@ -90,12 +105,14 @@ def main(argv=None) -> int:
     p_text.add_argument("--json", action="store_true",
                         help="Emit JSON with redacted text and entities.")
     _add_common(p_text)
+    _add_v1_flags(p_text)
 
     p_rec = sub.add_parser("record", help="De-identify a structured JSON record.")
     p_rec.add_argument("--record", required=True, help="Path to record JSON.")
     p_rec.add_argument("--schema", required=True,
                        help="Path to A.9.1-style schema definition JSON.")
     _add_common(p_rec)
+    _add_v1_flags(p_rec)
 
     p_v2 = sub.add_parser("v2", help="v2 person-centric De-ID (people graph + redaction).")
     p_v2.add_argument("--input", "-i", default="-", help="Input file (default: stdin).")
@@ -122,6 +139,7 @@ def main(argv=None) -> int:
     p_serve.add_argument("--passes", type=int, default=2)
     p_serve.add_argument("--max-words", type=int, default=256)
     p_serve.add_argument("--temperature", type=float, default=0.0)
+    _add_v1_flags(p_serve)
 
     args = parser.parse_args(argv)
 
@@ -131,6 +149,8 @@ def main(argv=None) -> int:
             backend=args.backend, base_url=args.base_url, model=args.model,
             api_key=args.api_key, profile=args.profile, max_passes=args.passes,
             max_words=args.max_words, temperature=args.temperature,
+            parallel_chunks=args.parallel, filter_spans=not args.no_filter,
+            mask_value_only=not args.mask_full_span,
         ))
         return 0
 
@@ -162,6 +182,7 @@ def main(argv=None) -> int:
                 "entities": result.entities,
                 "num_chunks": result.num_chunks,
                 "num_passes": result.num_passes,
+                "timing": result.timing,
             }, indent=2))
         else:
             print(result.redacted_text)

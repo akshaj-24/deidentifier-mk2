@@ -96,10 +96,32 @@ def _self_checklist(registry: EntityRegistry) -> str:
     return (
         "Before responding, verify: (1) every key is one of the allowed entity "
         "types; (2) PERSON contains no pronouns or bare role words; (3) AGE "
-        "spans refer to a person's age, not dosages/vitals/labs; (4) dates are "
-        "under DATE (or BIRTH_DATE_TIME / DEATH_DATE_TIME when explicitly "
-        "such); (5) the response is valid JSON with all types present."
+        "spans refer to a person's age, not dosages/vitals/labs/durations; (4) "
+        "dates are under DATE (or BIRTH_DATE_TIME / DEATH_DATE_TIME when "
+        "explicitly such), and every DATE span is a calendar date or holiday, "
+        "not a duration, relative time ('today', '3 days'), clock time or "
+        "season; (5) ORGANIZATION spans carry a proper name, not just a "
+        "department or service type; (6) names inside relationship phrases "
+        "are listed under PERSON; (7) the response is valid JSON with all "
+        "types present."
     )
+
+
+PASS_NOTE = (
+    "Note: some PHI/PII has already been detected and replaced in the "
+    "text below with bracketed masks like [PERSON] or [DATE]. Ignore "
+    "those masks and focus on finding any remaining, previously-missed "
+    "PHI/PII."
+)
+
+
+def static_prompt_prefix(registry: EntityRegistry) -> str:
+    """The part of the prompt that never changes for a given registry."""
+    return "\n".join([
+        _ROLE, "", _GUIDELINES, "", _controls(registry), "",
+        _CONTEXT_AWARENESS, "", _output_instructions(registry), "",
+        _self_checklist(registry),
+    ])
 
 
 def build_auto_deid_prompt(
@@ -117,22 +139,16 @@ def build_auto_deid_prompt(
     Returns:
         The full prompt string.
     """
-    parts: List[str] = [_ROLE, "", _GUIDELINES, "", _controls(registry), "",
-                        _CONTEXT_AWARENESS, ""]
+    # Everything up to the pass note is identical for every chunk and every
+    # pass, so an inference server with prefix caching (e.g. vLLM) can reuse
+    # it. Only the pass note and the chunk text vary, so they come last.
+    parts: List[str] = static_prompt_prefix(registry).split("\n")
+    parts.append("")
 
     if pass_index > 0:
-        parts.append(
-            "Note: some PHI/PII has already been detected and replaced in the "
-            "text below with bracketed masks like [PERSON] or [DATE]. Ignore "
-            "those masks and focus on finding any remaining, previously-missed "
-            "PHI/PII."
-        )
+        parts.append(PASS_NOTE)
         parts.append("")
 
-    parts.append(_output_instructions(registry))
-    parts.append("")
-    parts.append(_self_checklist(registry))
-    parts.append("")
     parts.append("Here is the input text:")
     parts.append(INPUT_BEGIN)
     parts.append(text)

@@ -9,6 +9,7 @@ Audio De-ID and the Auto Relexicalizer are intentionally out of scope here.
 
 from __future__ import annotations
 
+import time
 from dataclasses import dataclass, field
 from typing import Any, Dict, Optional
 
@@ -42,6 +43,8 @@ class DeidResult:
     config: Dict[str, Any] = field(default_factory=dict)
     # per-chunk / per-pass trace (only when trace=True)
     trace: Optional[list] = None
+    # how long De-ID took: {seconds, llm_calls, llm_seconds, chunk_seconds}
+    timing: Dict[str, Any] = field(default_factory=dict)
 
     def to_dict(self) -> Dict[str, Any]:
         return {
@@ -54,6 +57,7 @@ class DeidResult:
             "spans": self.spans,
             "config": self.config,
             "trace": self.trace,
+            "timing": self.timing,
         }
 
 
@@ -93,36 +97,46 @@ class RedactOR:
         When ``trace`` is set, the result includes the per-chunk / per-pass
         intermediate states (useful for the web UI).
         """
-        from .chunking import chunk_text
         from .replacer import locate_spans
 
+        t0 = time.perf_counter()
+        redacted, fact_dict, chunk_traces, stats = self.auto_deid.redact_with_stats(
+            text, collect_trace=trace
+        )
+        serial_trace = None
         if trace:
-            redacted, fact_dict, chunk_traces = self.auto_deid.redact_traced(text)
             serial_trace = [
                 {
                     "index": ct.index,
                     "start_word": ct.start_word,
                     "end_word": ct.end_word,
                     "text": ct.text,
+                    "seconds": ct.seconds,
                     "passes": [
                         {
                             "pass_index": pt.pass_index,
                             "input_text": pt.input_text,
                             "found": pt.found,
+                            "seconds": pt.seconds,
                         }
                         for pt in ct.passes
                     ],
                 }
                 for ct in chunk_traces
             ]
-        else:
-            redacted, fact_dict = self.auto_deid.redact(text)
-            serial_trace = None
 
         entities = fact_dict.as_dict()
-        num_chunks = len(
-            chunk_text(text, self.config.max_words, self.config.chunk_overlap_words)
+        num_chunks = len(stats.chunk_seconds)
+        spans = locate_spans(
+            text, fact_dict, self.registry, value_only=self.config.mask_value_only
         )
+        timing = {
+            "seconds": round(time.perf_counter() - t0, 3),
+            "llm_calls": stats.llm_calls,
+            "llm_seconds": stats.llm_seconds,
+            "chunk_seconds": stats.chunk_seconds,
+            "parallel_chunks": self.config.parallel_chunks,
+        }
         return DeidResult(
             original_text=text,
             redacted_text=redacted,
@@ -130,7 +144,7 @@ class RedactOR:
             num_chunks=num_chunks,
             num_passes=self.config.max_passes,
             entity_categories={t: self.registry.eval_category(t) for t in entities},
-            spans=locate_spans(text, fact_dict, self.registry),
+            spans=spans,
             config={
                 "backend": type(self.client).__name__,
                 "model": self.config.model,
@@ -139,8 +153,12 @@ class RedactOR:
                 "max_words": self.config.max_words,
                 "chunk_overlap_words": self.config.chunk_overlap_words,
                 "temperature": self.config.temperature,
+                "filter_spans": self.config.filter_spans,
+                "mask_value_only": self.config.mask_value_only,
+                "parallel_chunks": self.config.parallel_chunks,
             },
             trace=serial_trace,
+            timing=timing,
         )
 
     # -- structured records --------------------------------------------------
