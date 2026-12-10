@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>De-ID v1 vs v2</title>
+<style>
+:root {
+  --bg: #fbfaf8; --surface: #ffffff; --text: #1d1d1b; --muted: #6b6a66; --line: #e4e2dc;
+  --accent: #2f5d8a; --good: #2e7d4f; --bad: #b0412e; --warn: #9a6b12; --chip: #f1efea;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #161615; --surface: #1f1f1d; --text: #ecebe7; --muted: #a09e98; --line: #34332f;
+    --accent: #7fb0e0; --good: #6cc492; --bad: #e98a76; --warn: #e0b45c; --chip: #2a2a27;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #161615; --surface: #1f1f1d; --text: #ecebe7; --muted: #a09e98; --line: #34332f;
+  --accent: #7fb0e0; --good: #6cc492; --bad: #e98a76; --warn: #e0b45c; --chip: #2a2a27;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text);
+  font: 15px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+main { max-width: 980px; margin: 0 auto; padding: 32px 16px 64px; }
+h1 { font-size: 26px; margin: 0 0 4px; letter-spacing: -0.01em; }
+h2 { font-size: 18px; margin: 40px 0 10px; padding-top: 8px; border-top: 1px solid var(--line); }
+h3 { font-size: 15px; margin: 22px 0 6px; }
+p { margin: 8px 0; }
+.sub { color: var(--muted); margin-bottom: 20px; }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin: 18px 0; }
+.kpi { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+.kpi .label { color: var(--muted); font-size: 13px; }
+.kpi .value { font-size: 24px; font-weight: 650; margin: 2px 0; font-variant-numeric: tabular-nums; }
+.kpi .note { font-size: 13px; color: var(--muted); }
+.scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+table { width: 100%; border-collapse: collapse; background: var(--surface); border: 1px solid var(--line);
+  border-radius: 10px; overflow: hidden; font-size: 14px; }
+th, td { padding: 8px 12px; text-align: left; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-weight: 600; color: var(--muted); font-size: 13px; background: var(--chip); }
+tr:last-child td { border-bottom: none; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.best { color: var(--good); font-weight: 650; }
+.worse { color: var(--bad); }
+.tag { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 600;
+  background: var(--chip); white-space: nowrap; }
+.tag.real { color: var(--bad); } .tag.weak { color: var(--warn); } .tag.fp { color: var(--muted); }
+.tag.fixed { color: var(--good); }
+code { background: var(--chip); padding: 1px 5px; border-radius: 4px; font-size: 13px; }
+.callout { background: var(--surface); border: 1px solid var(--line); border-left: 3px solid var(--accent);
+  border-radius: 8px; padding: 12px 16px; margin: 14px 0; }
+.callout.warn { border-left-color: var(--warn); }
+.bars { display: grid; grid-template-columns: minmax(150px, 230px) 1fr; gap: 6px 12px; align-items: center;
+  font-size: 13px; margin: 10px 0; }
+.bar { height: 14px; background: var(--accent); border-radius: 3px; min-width: 2px; }
+.bar.b2 { background: var(--good); }
+.barrow { display: flex; align-items: center; gap: 8px; }
+.barrow span { font-variant-numeric: tabular-nums; color: var(--muted); }
+ul { padding-left: 20px; } li { margin: 4px 0; }
+.small { font-size: 13px; color: var(--muted); }
+@media (max-width: 560px) { .bars { grid-template-columns: 1fr; } h1 { font-size: 22px; } }
+</style>
+</head>
+<body>
+<main>
+<h1>De-ID v1 vs v2 on the SPIT interviews</h1>
+<p class="sub">268 DM interview transcripts (1.30M words) · gemma-4-31B-it on local vLLM · runs of 3–4 Dec 2026</p>
+
+<div class="callout">
+<strong>Bottom line.</strong> v2 run 2 leaves the fewest identifiers behind: 15 audit flags against 21 for v1. After
+triaging each flag by hand, v2 run 2 leaks one real identifier, a 60-year marriage length that implies the patient's age.
+v1 leaks five, and v2 run 1 leaked four. The age fix between the runs worked. v2 is also faster, at 58 minutes against
+176 for v1. One problem: people counts changed a lot between the two v2 runs even though the roster code and
+prompt did not. The model server answered differently. Until that is pinned down, the people graph is not reproducible.
+</div>
+
+<div class="kpis">
+  <div class="kpi"><div class="label">Audit leftovers (all flags)</div><div class="value">21 → 18 → <span class="best">15</span></div><div class="note">v1 → v2 run 1 → v2 run 2</div></div>
+  <div class="kpi"><div class="label">Real leftovers after triage</div><div class="value">5 → 4 → <span class="best">1</span></div><div class="note">in 4 → 2 → 1 documents</div></div>
+  <div class="kpi"><div class="label">Docs with zero leftovers</div><div class="value">252 → 258 → <span class="best">260</span></div><div class="note">of 268</div></div>
+  <div class="kpi"><div class="label">De-ID wall time</div><div class="value">176 → 58 → 58 min</div><div class="note">24 parallel documents each</div></div>
+</div>
+
+<h2>1. Headline metrics</h2>
+<div class="scroll">
+<table>
+<thead><tr><th>Metric</th><th class="num">v1</th><th class="num">v2 run 1</th><th class="num">v2 run 2</th></tr></thead>
+<tbody>
+<tr><td>Leftover flags from the audit</td><td class="num">21</td><td class="num">18</td><td class="num best">15</td></tr>
+<tr><td>Documents with zero flags</td><td class="num">252</td><td class="num">258</td><td class="num best">260</td></tr>
+<tr><td>Documents better / worse than v1</td><td class="num">—</td><td class="num">10 / 5</td><td class="num">10 / 4</td></tr>
+<tr><td>Real leftovers (hand triage, §2)</td><td class="num worse">5</td><td class="num worse">4</td><td class="num best">1</td></tr>
+<tr><td>Spans masked (total)</td><td class="num">19,149</td><td class="num">20,288</td><td class="num">18,673</td></tr>
+<tr><td>Spans per document, median / p90 / max</td><td class="num">55 / 89 / 881</td><td class="num">54.5 / 88 / 2,376</td><td class="num">53.5 / 86 / 967</td></tr>
+<tr><td>LLM calls / failed / unparseable</td><td class="num">—</td><td class="num">9,700 / 0 / 0</td><td class="num">9,699 / 0 / 0</td></tr>
+<tr><td>Model spans not found in the text (dropped)</td><td class="num">—</td><td class="num">59</td><td class="num">56</td></tr>
+<tr><td>Role words dropped as names</td><td class="num">—</td><td class="num">0 (filter added after run 1)</td><td class="num">830</td></tr>
+<tr><td>De-ID wall time</td><td class="num">176 min*</td><td class="num">58 min*</td><td class="num">58 min</td></tr>
+<tr><td>Per-document time, median / p90</td><td class="num">—</td><td class="num">209 / 356 s</td><td class="num">211 / 350 s</td></tr>
+</tbody>
+</table>
+</div>
+<p class="small">* v1 and v2 run 1 shared the model server for about 32 minutes (16:05–16:37 on 3 Dec), so neither timing is clean.
+v2 run 2 ran alone and took the same 58 minutes, so contention barely affected v2. Earlier I quoted about 130 minutes for v1;
+the run log shows 176 (16:05 to 19:01).</p>
+<p class="small">Run 2's large drop in maximum spans (2,376 → 967) is the role-word fix. In run 1, the roster alias
+"the patient" was swept across one 177k-word transcript.</p>
+
+<h2>2. Every leftover, triaged</h2>
+<p>The audit is v1's own leftover check: the same model rereads the masked output and lists anything that still
+looks identifying. It flags generously, so each flag below was checked against the text by hand.</p>
+<div class="scroll">
+<table>
+<thead><tr><th>Leftover</th><th>Document</th><th>v1</th><th>v2 r1</th><th>v2 r2</th><th>Verdict</th></tr></thead>
+<tbody>
+<tr><td>"35", "32" (ages)</td><td>DM_20250313-032536</td><td>✗</td><td></td><td></td><td><span class="tag real">real · age</span></td></tr>
+<tr><td>"Canadian"</td><td>DM_20250426-142528</td><td>✗</td><td></td><td></td><td><span class="tag real">real · nationality</span></td></tr>
+<tr><td>"Canadian"</td><td>DM_20250428-052121</td><td>✗</td><td></td><td></td><td><span class="tag real">real · nationality</span></td></tr>
+<tr><td>"Television production"</td><td>DM_20250425-204153</td><td>✗</td><td></td><td></td><td><span class="tag real">real · occupation</span></td></tr>
+<tr><td>"25", "38" (age at past events)</td><td>DM_20250312-191602</td><td></td><td>✗</td><td></td><td><span class="tag fixed">real · fixed in run 2</span></td></tr>
+<tr><td>"25", "28" (age at past events)</td><td>DM_20250313-091611</td><td></td><td>✗</td><td></td><td><span class="tag fixed">real · fixed in run 2</span></td></tr>
+<tr><td>"60 wonderful years" (length of marriage)</td><td>DM_20250314-091639</td><td></td><td></td><td>✗</td><td><span class="tag real">real · implies age 80+</span></td></tr>
+<tr><td>"Azerbaijani", "Russian" (languages studied at school)</td><td>DM_20250428-084737</td><td>✗</td><td>✗</td><td>✗</td><td><span class="tag weak">weak quasi-identifier</span></td></tr>
+<tr><td>"Finnish / Greek / Azerbaijani literature", "Armenian Genocide"</td><td>4 documents</td><td>✗</td><td></td><td></td><td><span class="tag weak">weak · topic hints</span></td></tr>
+<tr><td>"5 years", "2 years" (durations)</td><td>DM_20250428-041223</td><td>✗</td><td></td><td></td><td><span class="tag fp">not identifying</span></td></tr>
+<tr><td>"SoundScout"</td><td>DM_20250429-075617</td><td>✗</td><td></td><td></td><td><span class="tag fp">unclear · product name</span></td></tr>
+<tr><td>Drug names (Paxil, Paroxetine, Lithium, Aripiprazole, Sertraline, Zoloft)</td><td>6 documents</td><td>✗</td><td>✗</td><td>✗</td><td><span class="tag fp">audit false positive</span></td></tr>
+<tr><td>"World War II", "Instagram", "Facebook", "tar"</td><td>3 documents</td><td>✗</td><td>✗</td><td>✗</td><td><span class="tag fp">audit false positive</span></td></tr>
+<tr><td>"LIHEAP", "LEED", "Energy Star" (programs, standards)</td><td>DM_20250429-075617</td><td></td><td>✗</td><td>✗</td><td><span class="tag fp">audit false positive</span></td></tr>
+</tbody>
+</table>
+</div>
+<p class="small">Run 2 against run 1, document by document: better on 3 and worse on 2. Of the 2 that got worse, one is the
+new real leak ("60 wonderful years") and the other is a drug-name false positive.</p>
+
+<h2>3. What each version masks that the other doesn't</h2>
+<p>This is a cross-check: spans one version found that are still visible in the other's output. Most of the
+difference is policy, not misses.</p>
+
+<h3>Masked by v1, left visible by v2 (run 2)</h3>
+<div class="bars">
+  <div>Parenthood / family words</div><div class="barrow"><div class="bar" style="width:62%"></div><span>385</span></div>
+  <div>Dates and durations</div><div class="barrow"><div class="bar" style="width:59%"></div><span>367</span></div>
+  <div>Marital words</div><div class="barrow"><div class="bar" style="width:31%"></div><span>190</span></div>
+  <div>Age</div><div class="barrow"><div class="bar" style="width:2.4%"></div><span>15</span></div>
+  <div>Occupation / location / org</div><div class="barrow"><div class="bar" style="width:4%"></div><span>25</span></div>
+</div>
+<p>The largest v1-only groups are relationship words ("my mother" ×70, "my father" ×57, "my mom" ×43, "husband",
+"wife") and durations ("a few years ago", "two years", "six months"). v2 leaves relationship words visible on purpose,
+and ignores durations under the AGE rule. Neither is a direct identifier.</p>
+
+<h3>Masked by v2 (run 2), left visible by v1</h3>
+<div class="bars">
+  <div>Occupation / education</div><div class="barrow"><div class="bar b2" style="width:28%"></div><span>171</span></div>
+  <div>Race / ethnicity / nationality</div><div class="barrow"><div class="bar b2" style="width:18%"></div><span>112</span></div>
+  <div>Parenthood / siblings</div><div class="barrow"><div class="bar b2" style="width:13.5%"></div><span>83</span></div>
+  <div>Organization</div><div class="barrow"><div class="bar b2" style="width:5%"></div><span>31</span></div>
+  <div>Marital status</div><div class="barrow"><div class="bar b2" style="width:4%"></div><span>25</span></div>
+  <div>Age</div><div class="barrow"><div class="bar b2" style="width:1.1%"></div><span>7</span></div>
+</div>
+<p>v2 catches more quasi-identifiers: "Canadian citizen" ×94, "retired", "unemployed", "only child", sibling counts,
+fields of study. These are what combine to re-identify someone.</p>
+
+<h2>4. The people graph (v2 only)</h2>
+<div class="scroll">
+<table>
+<thead><tr><th>Metric</th><th class="num">v2 run 1</th><th class="num">v2 run 2</th></tr></thead>
+<tbody>
+<tr><td>People, total / per document (median)</td><td class="num">1,315 / 5</td><td class="num">1,705 / 6</td></tr>
+<tr><td>Subject named</td><td class="num">268 / 268</td><td class="num">268 / 268</td></tr>
+<tr><td>Roles: clinician / family / other</td><td class="num">465 / 533 / 49</td><td class="num">537 / 787 / 113</td></tr>
+<tr><td>From roster / discovered in mention pass</td><td class="num">1,166 / 149</td><td class="num">1,696 / 9</td></tr>
+<tr><td>People with no mentions (unnamed, no identifiers)</td><td class="num">203</td><td class="num worse">616</td></tr>
+<tr><td>Mentions attached to a person / unattached</td><td class="num">19,143 / 1,145</td><td class="num">17,536 / 1,137</td></tr>
+<tr><td>Unattached share per document, median</td><td class="num">2.4%</td><td class="num">2.5%</td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="callout warn">
+<strong>Why people counts jumped.</strong> The roster prompt and roster code were the same in both runs. The role-word
+filter can only remove names, never add people. The model's answer changed instead. For one 2,584-word transcript,
+run 1's roster listed 5 people (2 more were discovered later). Run 2's roster, and three repeat calls made today, all listed
+12, including unnamed parents, children, an ex-wife and two extra clinicians. The same calls give the same answer today,
+so the server, its settings or its build changed between the runs. The vLLM host is behind an SSH tunnel, so I couldn't check.
+<br><br>
+Redaction is unaffected, because masking is driven by mentions, not people. But anyone counting people per document will
+see run-to-run swings that the code did not cause.
+</div>
+
+<h3>Issues found in the people graph</h3>
+<ul>
+  <li><strong>Identical labels merge.</strong> In the repeat roster call, the model listed "subject's son" twice. The
+  roster merges on an identical label, so two sons become one person. That is the over-merge v2 is meant to avoid.</li>
+  <li><strong>Placeholder people.</strong> 616 people in run 2 have no mentions at all: no name and no identifier. They add
+  nothing to anonymization and make the graph noisier.</li>
+  <li><strong>Discovered people collapsed.</strong> Discovered people fell from 149 to 9 because the larger roster lists them
+  up front. That's fine on its own, but it shows how much the graph depends on the roster call.</li>
+</ul>
+
+<h2>5. What changed between run 1 and run 2</h2>
+<ul>
+  <li><strong>AGE rule</strong> now covers ages at past events ("when I was 25", "at ages 25 and 28") and excludes
+  durations. All 4 run 1 age leaks are gone.</li>
+  <li><strong>Role-word filter</strong> (<code>clean_name</code>): pronouns and role words ("the patient", "mom",
+  "parents") are no longer accepted as names, and roster names must be capitalized. 830 were dropped in run 2.</li>
+  <li><strong>Short-number guard:</strong> numbers under 4 digits are masked only in the chunk where they were tagged,
+  not swept across the whole document.</li>
+</ul>
+
+<h2>6. Recommended next steps</h2>
+<ul>
+  <li><strong>Pin and record the server.</strong> Log the vLLM version, launch flags and model build with every run, and
+  write them into <code>compare.json</code>. Without this, v2 run-to-run comparisons aren't trustworthy.</li>
+  <li><strong>Don't merge on identical labels inside one roster window.</strong> Merge only across windows, and keep
+  "subject's son" ×2 as two people.</li>
+  <li><strong>Prune or flag zero-mention people</strong> in the output.</li>
+  <li><strong>Decide on spans that imply age:</strong> marriage length, "retired 20 years ago" and similar. This was run 2's only
+  real leak.</li>
+  <li><strong>Decide whether relationship words get masked</strong> ("my mother"). This is still open, and it is the largest
+  difference from v1.</li>
+  <li><strong>Gold labels.</strong> All numbers here come from a model audit plus hand triage, not annotated ground
+  truth. Scoring on i2b2 2014 (on the roadmap) would give real precision and recall.</li>
+</ul>
+
+<h2>Method</h2>
+<p class="small">Source: <code>SPIT_data/conversation/*.txt</code> (268 transcripts). v1 output: <code>SPIT_data/deid/conversation</code>,
+audit in <code>SPIT_data/residual</code>. v2 run 1: <code>SPIT_data/v2</code> (3 Dec, 15:39–16:52 MST). v2 run 2:
+<code>SPIT_data/v2_run2</code> (3 Dec, 23:00 – 4 Dec, 00:08 MST, scheduled). Both versions use 256-word chunks with a 32-word
+overlap, 2 passes and temperature 0. v2's roster window is 12,000 words, so 16 transcripts needed more than one window.
+The audit runs on plain-mask output (<code>[TYPE]</code>) for both versions. This report quotes leftover text from real
+transcripts. Keep it with the rest of <code>SPIT_data/</code> and don't commit or share it.</p>
+</main>
+</body>
+</html>

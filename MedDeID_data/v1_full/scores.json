@@ -1,0 +1,483 @@
+{
+  "n_docs": 6700,
+  "binary_token": {
+    "precision": 0.8288,
+    "recall": 0.9954,
+    "f1": 0.9045,
+    "tp": 97572,
+    "fp": 20157,
+    "fn": 451
+  },
+  "binary_token_by_locale": {
+    "en-GB": {
+      "precision": 0.8002,
+      "recall": 0.9909,
+      "f1": 0.8854,
+      "tp": 47821,
+      "fp": 11943,
+      "fn": 437
+    },
+    "en-US": {
+      "precision": 0.8583,
+      "recall": 0.9997,
+      "f1": 0.9236,
+      "tp": 49751,
+      "fp": 8214,
+      "fn": 14
+    }
+  },
+  "gold_entities": {
+    "total": 38581,
+    "fully_redacted": 0.9885,
+    "partially_redacted": 0.0111,
+    "missed": 0.0004
+  },
+  "gold_entities_by_label": {
+    "Name:Patient": {
+      "n": 7486,
+      "full": 0.9997,
+      "partial": 0.0,
+      "missed": 0.0003
+    },
+    "ID:Patient": {
+      "n": 6241,
+      "full": 1.0,
+      "partial": 0.0,
+      "missed": 0.0
+    },
+    "Name:Caregiver": {
+      "n": 4313,
+      "full": 0.9031,
+      "partial": 0.0969,
+      "missed": 0.0
+    },
+    "Date": {
+      "n": 3441,
+      "full": 1.0,
+      "partial": 0.0,
+      "missed": 0.0
+    },
+    "Organization:Healthcare": {
+      "n": 2952,
+      "full": 0.997,
+      "partial": 0.003,
+      "missed": 0.0
+    },
+    "Name:Other": {
+      "n": 2931,
+      "full": 0.999,
+      "partial": 0.0,
+      "missed": 0.001
+    },
+    "Age_Birthdate": {
+      "n": 2929,
+      "full": 1.0,
+      "partial": 0.0,
+      "missed": 0.0
+    },
+    "Address_Location:Patient": {
+      "n": 2430,
+      "full": 1.0,
+      "partial": 0.0,
+      "missed": 0.0
+    },
+    "Contactdetails": {
+      "n": 2142,
+      "full": 1.0,
+      "partial": 0.0,
+      "missed": 0.0
+    },
+    "ID:Caregiver": {
+      "n": 1298,
+      "full": 0.9977,
+      "partial": 0.0,
+      "missed": 0.0023
+    },
+    "Profession": {
+      "n": 925,
+      "full": 1.0,
+      "partial": 0.0,
+      "missed": 0.0
+    },
+    "Organization:Other": {
+      "n": 715,
+      "full": 1.0,
+      "partial": 0.0,
+      "missed": 0.0
+    },
+    "Address_Location:Other": {
+      "n": 450,
+      "full": 0.9978,
+      "partial": 0.0,
+      "missed": 0.0022
+    },
+    "Address_Location:Caregiver": {
+      "n": 328,
+      "full": 0.9817,
+      "partial": 0.0,
+      "missed": 0.0183
+    }
+  },
+  "typed_token_by_category": {
+    "AGE": {
+      "precision": 0.8214,
+      "recall": 1.0,
+      "f1": 0.902,
+      "tp": 7305,
+      "fp": 1588,
+      "fn": 0
+    },
+    "CONTACT": {
+      "precision": 0.9893,
+      "recall": 1.0,
+      "f1": 0.9946,
+      "tp": 7046,
+      "fp": 76,
+      "fn": 0
+    },
+    "DATE": {
+      "precision": 0.6156,
+      "recall": 1.0,
+      "f1": 0.7621,
+      "tp": 10323,
+      "fp": 6445,
+      "fn": 0
+    },
+    "ID": {
+      "precision": 0.7233,
+      "recall": 0.9989,
+      "f1": 0.8391,
+      "tp": 12371,
+      "fp": 4732,
+      "fn": 14
+    },
+    "LOCATION": {
+      "precision": 0.948,
+      "recall": 0.998,
+      "f1": 0.9723,
+      "tp": 29540,
+      "fp": 1621,
+      "fn": 60
+    },
+    "NAME": {
+      "precision": 0.9984,
+      "recall": 0.9817,
+      "f1": 0.99,
+      "tp": 29108,
+      "fp": 48,
+      "fn": 542
+    },
+    "PROFESSION": {
+      "precision": 0.9794,
+      "recall": 1.0,
+      "f1": 0.9896,
+      "tp": 1714,
+      "fp": 36,
+      "fn": 0
+    }
+  },
+  "pred_types_without_eval_category": {
+    "RACE": 490,
+    "PARENTHOOD": 1711,
+    "MARITAL_STATUS": 1796,
+    "ETHNICITY": 206
+  },
+  "top_false_positive_spans": [
+    [
+      "DATE: 3 days",
+      722
+    ],
+    [
+      "MARITAL_STATUS: spouse",
+      582
+    ],
+    [
+      "MARITAL_STATUS: partner",
+      448
+    ],
+    [
+      "PARENTHOOD: adult child",
+      438
+    ],
+    [
+      "MARITAL_STATUS: Spouse",
+      377
+    ],
+    [
+      "MARITAL_STATUS: Partner",
+      375
+    ],
+    [
+      "DATE: today",
+      324
+    ],
+    [
+      "DATE: yesterday",
+      284
+    ],
+    [
+      "PARENTHOOD: mother",
+      239
+    ],
+    [
+      "PARENTHOOD: father",
+      198
+    ],
+    [
+      "PARENTHOOD: Adult child",
+      188
+    ],
+    [
+      "PARENTHOOD: Mother",
+      96
+    ],
+    [
+      "PARENTHOOD: Father",
+      96
+    ],
+    [
+      "DATE: this morning",
+      95
+    ],
+    [
+      "PARENTHOOD: parent",
+      81
+    ],
+    [
+      "ORGANIZATION: NHS 111",
+      80
+    ],
+    [
+      "ORGANIZATION: Clinical Genetics Laboratory",
+      67
+    ],
+    [
+      "DATE: 2 days",
+      54
+    ],
+    [
+      "RACE: African American",
+      50
+    ],
+    [
+      "RACE: African-American",
+      50
+    ],
+    [
+      "RACE: Black",
+      50
+    ],
+    [
+      "RACE: White",
+      50
+    ],
+    [
+      "RACE: Caucasian",
+      50
+    ],
+    [
+      "ETHNICITY: Hispanic",
+      50
+    ],
+    [
+      "ETHNICITY: Latino",
+      50
+    ],
+    [
+      "ETHNICITY: Middle Eastern",
+      50
+    ],
+    [
+      "RACE: Native American",
+      50
+    ],
+    [
+      "RACE: Pacific Islander",
+      48
+    ],
+    [
+      "RACE: multiracial",
+      48
+    ],
+    [
+      "DATE: 31/04/2025",
+      47
+    ],
+    [
+      "DATE: within one week",
+      45
+    ],
+    [
+      "RACE: Asian",
+      44
+    ],
+    [
+      "DATE: 04/31/2025",
+      44
+    ],
+    [
+      "ORGANIZATION: Community Pediatrics",
+      44
+    ],
+    [
+      "ETHNICITY: South Asian",
+      42
+    ],
+    [
+      "RACE: East Asian",
+      42
+    ],
+    [
+      "DATE: about 9 weeks",
+      40
+    ],
+    [
+      "DATE: Today",
+      38
+    ],
+    [
+      "DATE: 4 weeks",
+      36
+    ],
+    [
+      "DATE: one week",
+      35
+    ]
+  ],
+  "top_leaks_by_label": {
+    "Name:Caregiver": [
+      [
+        "Dr Aureya Oakley, MBBS",
+        2
+      ],
+      [
+        "Dr Yakoub Ratcliffe, MBBS",
+        2
+      ],
+      [
+        "Dr Imogine Rahman, MBBS",
+        2
+      ],
+      [
+        "Dr Fatiha King, MBBS",
+        2
+      ],
+      [
+        "Dr Zehra Barratt, MBBS",
+        2
+      ],
+      [
+        "Dr Sascha Blair, MBBS",
+        2
+      ],
+      [
+        "Dr Lawie Biggs, MBBS",
+        2
+      ],
+      [
+        "Dr Sinaed Giles, MBBS",
+        2
+      ]
+    ],
+    "Organization:Healthcare": [
+      [
+        "Inpatient - University Hospital of North Durham",
+        3
+      ],
+      [
+        "E&N HERTS ACTIVITY AT PRINCESS ALEXANDRA HOSPITAL",
+        1
+      ],
+      [
+        "Drug Rehab Requirement Hospital Prescriber",
+        1
+      ],
+      [
+        "Gstt @ William Harvey Hospital",
+        1
+      ],
+      [
+        "Bft Southmead Bristol Royal Infirmary",
+        1
+      ],
+      [
+        "Medical West, an Affiliate of UAB Health System",
+        1
+      ],
+      [
+        "Ascension Providence Hospital, Southfield and Novi",
+        1
+      ]
+    ],
+    "Address_Location:Other": [
+      [
+        "RAFFREY",
+        1
+      ]
+    ],
+    "Address_Location:Caregiver": [
+      [
+        "An Saìlean",
+        1
+      ],
+      [
+        "Hazelbank",
+        1
+      ],
+      [
+        "AGIVEY",
+        1
+      ],
+      [
+        "ARTICLAVE",
+        1
+      ],
+      [
+        "Industry",
+        1
+      ],
+      [
+        "Superior",
+        1
+      ]
+    ],
+    "Name:Patient": [
+      [
+        "Re",
+        1
+      ],
+      [
+        "medi swift",
+        1
+      ]
+    ],
+    "ID:Caregiver": [
+      [
+        "068146941",
+        1
+      ],
+      [
+        "010076589",
+        1
+      ],
+      [
+        "006793073",
+        1
+      ]
+    ],
+    "Name:Other": [
+      [
+        "ivi bracale",
+        1
+      ],
+      [
+        "Sender",
+        1
+      ],
+      [
+        "bastion greatens",
+        1
+      ]
+    ]
+  }
+}

@@ -31,3 +31,12 @@ data/
 
 # Keep the source paper locally, don't track generated text
 paper.txt
+
+# Evaluation outputs: commit summaries only, never transcripts or predictions
+MedDeID_data/*/*
+!MedDeID_data/*/ANALYSIS.md
+!MedDeID_data/*/scores.json
+!MedDeID_data/*/run_config.json
+SPIT_data/*
+!SPIT_data/metrics.json
+!SPIT_data/reports/

@@ -1,0 +1,1507 @@
+{
+  "model": "/mnt/DataDrive/vllm/models/gemma-4-31B-it",
+  "base_url": "http://localhost:11436/v1",
+  "profile": "clinical",
+  "max_passes": 2,
+  "max_words": 256,
+  "chunk_overlap_words": 32,
+  "temperature": 0.0,
+  "anonymize": false,
+  "interviews_selected": 268,
+  "rejected_no_stop": 0,
+  "empty_notes": 16,
+  "json_txt_mismatches": [],
+  "deid": {
+    "sets": {
+      "conversation": {
+        "documents_expected": 268,
+        "documents_deidentified": 268,
+        "words": 1297376,
+        "spans_total": 19149,
+        "spans_per_document": {
+          "n": 268,
+          "total": 19149,
+          "mean": 71.4515,
+          "median": 55.0,
+          "min": 8,
+          "max": 881,
+          "p90": 89.0
+        },
+        "spans_per_1000_words": {
+          "n": 268,
+          "total": 5400.0225,
+          "mean": 20.1493,
+          "median": 19.8487,
+          "min": 1.0324,
+          "max": 44.1176,
+          "p90": 27.4402
+        },
+        "char_coverage": {
+          "n": 268,
+          "total": 10.4198,
+          "mean": 0.0389,
+          "median": 0.0382,
+          "min": 0.0015,
+          "max": 0.082,
+          "p90": 0.0525
+        },
+        "documents_with_zero_spans": 0,
+        "type_counts": {
+          "PERSON": 1578,
+          "LOCATION": 1277,
+          "DATE": 1061,
+          "OCCUPATION": 779,
+          "PARENTHOOD": 734,
+          "MARITAL_STATUS": 723,
+          "AGE": 563,
+          "BIRTH_DATE_TIME": 307,
+          "ORGANIZATION": 120,
+          "ETHNICITY": 118,
+          "ADDRESS": 20,
+          "TELEPHONE_NUMBER": 3,
+          "DEATH_DATE_TIME": 1
+        },
+        "category_counts": {
+          "NAME": 1578,
+          "OTHER": 1575,
+          "LOCATION": 1417,
+          "DATE": 1369,
+          "PROFESSION": 779,
+          "AGE": 563,
+          "CONTACT": 3
+        }
+      },
+      "note": {
+        "documents_expected": 252,
+        "documents_deidentified": 252,
+        "words": 105025,
+        "spans_total": 5129,
+        "spans_per_document": {
+          "n": 252,
+          "total": 5129,
+          "mean": 20.3532,
+          "median": 20.0,
+          "min": 2,
+          "max": 46,
+          "p90": 30.0
+        },
+        "spans_per_1000_words": {
+          "n": 252,
+          "total": 12897.0176,
+          "mean": 51.1786,
+          "median": 49.2093,
+          "min": 17.8571,
+          "max": 106.383,
+          "p90": 71.3621
+        },
+        "char_coverage": {
+          "n": 252,
+          "total": 23.0953,
+          "mean": 0.0916,
+          "median": 0.0885,
+          "min": 0.0249,
+          "max": 0.2077,
+          "p90": 0.1311
+        },
+        "documents_with_zero_spans": 0,
+        "type_counts": {
+          "PERSON": 942,
+          "LOCATION": 789,
+          "OCCUPATION": 568,
+          "MARITAL_STATUS": 443,
+          "DATE": 442,
+          "AGE": 337,
+          "PARENTHOOD": 268,
+          "BIRTH_DATE_TIME": 257,
+          "ETHNICITY": 103,
+          "ORGANIZATION": 82,
+          "ADDRESS": 5
+        },
+        "category_counts": {
+          "NAME": 942,
+          "LOCATION": 876,
+          "OTHER": 814,
+          "DATE": 699,
+          "PROFESSION": 568,
+          "AGE": 337
+        }
+      }
+    }
+  },
+  "residual_identifiable_information": {
+    "transcripts_in_set": 268,
+    "transcripts_audited": 268,
+    "transcripts_with_a_parsed_list": 268,
+    "total_leftover_items": 21,
+    "count_per_transcript": {
+      "n": 268,
+      "total": 21,
+      "mean": 0.0784,
+      "median": 0.0,
+      "min": 0,
+      "max": 2,
+      "p90": 0.0
+    },
+    "leftovers_per_1000_words": {
+      "n": 268,
+      "total": 4.6491,
+      "mean": 0.0173,
+      "median": 0.0,
+      "min": 0.0,
+      "max": 0.7323,
+      "p90": 0.0
+    },
+    "transcripts_with_zero_leftovers": 252,
+    "share_with_zero_leftovers": 0.9403,
+    "histogram": {
+      "0": 252,
+      "1": 11,
+      "2-3": 5,
+      "4-7": 0,
+      "8-15": 0,
+      "16+": 0
+    },
+    "per_transcript_counts": [
+      {
+        "id": "DM_20250313-032536_Interview",
+        "count": 2,
+        "words": 2818
+      },
+      {
+        "id": "DM_20250428-041223_Interview",
+        "count": 2,
+        "words": 16546
+      },
+      {
+        "id": "DM_20250428-084737_Interview",
+        "count": 2,
+        "words": 2731
+      },
+      {
+        "id": "DM_20250428-111206_Interview",
+        "count": 2,
+        "words": 13690
+      },
+      {
+        "id": "DM_20250428-232528_Interview",
+        "count": 2,
+        "words": 2885
+      },
+      {
+        "id": "DM_20250314-091639_Interview",
+        "count": 1,
+        "words": 29261
+      },
+      {
+        "id": "DM_20250425-204153_Interview",
+        "count": 1,
+        "words": 6399
+      },
+      {
+        "id": "DM_20250426-142528_Interview",
+        "count": 1,
+        "words": 26931
+      },
+      {
+        "id": "DM_20250427-092438_Interview",
+        "count": 1,
+        "words": 7113
+      },
+      {
+        "id": "DM_20250427-105006_Interview",
+        "count": 1,
+        "words": 4120
+      },
+      {
+        "id": "DM_20250427-135312_Interview",
+        "count": 1,
+        "words": 2908
+      },
+      {
+        "id": "DM_20250428-052121_Interview",
+        "count": 1,
+        "words": 2787
+      },
+      {
+        "id": "DM_20250428-064335_Interview",
+        "count": 1,
+        "words": 3204
+      },
+      {
+        "id": "DM_20250428-081637_Interview",
+        "count": 1,
+        "words": 3006
+      },
+      {
+        "id": "DM_20250429-023642_Interview",
+        "count": 1,
+        "words": 3851
+      },
+      {
+        "id": "DM_20250429-075617_Interview",
+        "count": 1,
+        "words": 34663
+      },
+      {
+        "id": "DM_20250306-135826_Interview",
+        "count": 0,
+        "words": 2816
+      },
+      {
+        "id": "DM_20250312-145103_Interview",
+        "count": 0,
+        "words": 2292
+      },
+      {
+        "id": "DM_20250312-151613_Interview",
+        "count": 0,
+        "words": 2583
+      },
+      {
+        "id": "DM_20250312-154300_Interview",
+        "count": 0,
+        "words": 2467
+      },
+      {
+        "id": "DM_20250312-160921_Interview",
+        "count": 0,
+        "words": 22946
+      },
+      {
+        "id": "DM_20250312-172958_Interview",
+        "count": 0,
+        "words": 2487
+      },
+      {
+        "id": "DM_20250312-175504_Interview",
+        "count": 0,
+        "words": 4623
+      },
+      {
+        "id": "DM_20250312-182025_Interview",
+        "count": 0,
+        "words": 2234
+      },
+      {
+        "id": "DM_20250312-184417_Interview",
+        "count": 0,
+        "words": 3043
+      },
+      {
+        "id": "DM_20250312-191602_Interview",
+        "count": 0,
+        "words": 2177
+      },
+      {
+        "id": "DM_20250312-193915_Interview",
+        "count": 0,
+        "words": 4006
+      },
+      {
+        "id": "DM_20250312-200847_Interview",
+        "count": 0,
+        "words": 2417
+      },
+      {
+        "id": "DM_20250312-203320_Interview",
+        "count": 0,
+        "words": 3339
+      },
+      {
+        "id": "DM_20250312-210855_Interview",
+        "count": 0,
+        "words": 3184
+      },
+      {
+        "id": "DM_20250312-214238_Interview",
+        "count": 0,
+        "words": 2801
+      },
+      {
+        "id": "DM_20250312-221351_Interview",
+        "count": 0,
+        "words": 24726
+      },
+      {
+        "id": "DM_20250312-233210_Interview",
+        "count": 0,
+        "words": 2964
+      },
+      {
+        "id": "DM_20250312-235953_Interview",
+        "count": 0,
+        "words": 1893
+      },
+      {
+        "id": "DM_20250313-002255_Interview",
+        "count": 0,
+        "words": 3191
+      },
+      {
+        "id": "DM_20250313-005318_Interview",
+        "count": 0,
+        "words": 2527
+      },
+      {
+        "id": "DM_20250313-012001_Interview",
+        "count": 0,
+        "words": 2748
+      },
+      {
+        "id": "DM_20250313-014758_Interview",
+        "count": 0,
+        "words": 2449
+      },
+      {
+        "id": "DM_20250313-021315_Interview",
+        "count": 0,
+        "words": 2523
+      },
+      {
+        "id": "DM_20250313-024039_Interview",
+        "count": 0,
+        "words": 4341
+      },
+      {
+        "id": "DM_20250313-035214_Interview",
+        "count": 0,
+        "words": 2779
+      },
+      {
+        "id": "DM_20250313-041904_Interview",
+        "count": 0,
+        "words": 2024
+      },
+      {
+        "id": "DM_20250313-044329_Interview",
+        "count": 0,
+        "words": 2848
+      },
+      {
+        "id": "DM_20250313-051233_Interview",
+        "count": 0,
+        "words": 2921
+      },
+      {
+        "id": "DM_20250313-054006_Interview",
+        "count": 0,
+        "words": 2583
+      },
+      {
+        "id": "DM_20250313-060648_Interview",
+        "count": 0,
+        "words": 2883
+      },
+      {
+        "id": "DM_20250313-063540_Interview",
+        "count": 0,
+        "words": 2160
+      },
+      {
+        "id": "DM_20250313-070020_Interview",
+        "count": 0,
+        "words": 2486
+      },
+      {
+        "id": "DM_20250313-072430_Interview",
+        "count": 0,
+        "words": 3019
+      },
+      {
+        "id": "DM_20250313-075457_Interview",
+        "count": 0,
+        "words": 2308
+      },
+      {
+        "id": "DM_20250313-082054_Interview",
+        "count": 0,
+        "words": 2462
+      },
+      {
+        "id": "DM_20250313-084757_Interview",
+        "count": 0,
+        "words": 2736
+      },
+      {
+        "id": "DM_20250313-091611_Interview",
+        "count": 0,
+        "words": 3575
+      },
+      {
+        "id": "DM_20250313-094834_Interview",
+        "count": 0,
+        "words": 2486
+      },
+      {
+        "id": "DM_20250313-101443_Interview",
+        "count": 0,
+        "words": 2351
+      },
+      {
+        "id": "DM_20250313-103940_Interview",
+        "count": 0,
+        "words": 2948
+      },
+      {
+        "id": "DM_20250313-111105_Interview",
+        "count": 0,
+        "words": 17944
+      },
+      {
+        "id": "DM_20250313-122155_Interview",
+        "count": 0,
+        "words": 2430
+      },
+      {
+        "id": "DM_20250313-124733_Interview",
+        "count": 0,
+        "words": 2250
+      },
+      {
+        "id": "DM_20250313-131405_Interview",
+        "count": 0,
+        "words": 2277
+      },
+      {
+        "id": "DM_20250313-133910_Interview",
+        "count": 0,
+        "words": 4495
+      },
+      {
+        "id": "DM_20250313-141135_Interview",
+        "count": 0,
+        "words": 24654
+      },
+      {
+        "id": "DM_20250313-153233_Interview",
+        "count": 0,
+        "words": 3277
+      },
+      {
+        "id": "DM_20250313-160541_Interview",
+        "count": 0,
+        "words": 32292
+      },
+      {
+        "id": "DM_20250313-174338_Interview",
+        "count": 0,
+        "words": 2426
+      },
+      {
+        "id": "DM_20250313-181027_Interview",
+        "count": 0,
+        "words": 2365
+      },
+      {
+        "id": "DM_20250313-183641_Interview",
+        "count": 0,
+        "words": 2588
+      },
+      {
+        "id": "DM_20250313-190204_Interview",
+        "count": 0,
+        "words": 3806
+      },
+      {
+        "id": "DM_20250313-192932_Interview",
+        "count": 0,
+        "words": 2803
+      },
+      {
+        "id": "DM_20250313-195826_Interview",
+        "count": 0,
+        "words": 2798
+      },
+      {
+        "id": "DM_20250313-202652_Interview",
+        "count": 0,
+        "words": 2302
+      },
+      {
+        "id": "DM_20250313-205138_Interview",
+        "count": 0,
+        "words": 2474
+      },
+      {
+        "id": "DM_20250313-211714_Interview",
+        "count": 0,
+        "words": 2664
+      },
+      {
+        "id": "DM_20250313-214541_Interview",
+        "count": 0,
+        "words": 2509
+      },
+      {
+        "id": "DM_20250313-221216_Interview",
+        "count": 0,
+        "words": 2454
+      },
+      {
+        "id": "DM_20250313-224032_Interview",
+        "count": 0,
+        "words": 2374
+      },
+      {
+        "id": "DM_20250313-230546_Interview",
+        "count": 0,
+        "words": 2441
+      },
+      {
+        "id": "DM_20250313-233249_Interview",
+        "count": 0,
+        "words": 2532
+      },
+      {
+        "id": "DM_20250313-235756_Interview",
+        "count": 0,
+        "words": 2063
+      },
+      {
+        "id": "DM_20250314-002211_Interview",
+        "count": 0,
+        "words": 257
+      },
+      {
+        "id": "DM_20250314-002504_Interview",
+        "count": 0,
+        "words": 2007
+      },
+      {
+        "id": "DM_20250314-004854_Interview",
+        "count": 0,
+        "words": 2618
+      },
+      {
+        "id": "DM_20250314-011648_Interview",
+        "count": 0,
+        "words": 276
+      },
+      {
+        "id": "DM_20250314-011956_Interview",
+        "count": 0,
+        "words": 3100
+      },
+      {
+        "id": "DM_20250314-014924_Interview",
+        "count": 0,
+        "words": 2650
+      },
+      {
+        "id": "DM_20250314-021754_Interview",
+        "count": 0,
+        "words": 2759
+      },
+      {
+        "id": "DM_20250314-024748_Interview",
+        "count": 0,
+        "words": 23390
+      },
+      {
+        "id": "DM_20250314-040713_Interview",
+        "count": 0,
+        "words": 3228
+      },
+      {
+        "id": "DM_20250314-044002_Interview",
+        "count": 0,
+        "words": 3016
+      },
+      {
+        "id": "DM_20250314-051050_Interview",
+        "count": 0,
+        "words": 2147
+      },
+      {
+        "id": "DM_20250314-053644_Interview",
+        "count": 0,
+        "words": 3260
+      },
+      {
+        "id": "DM_20250314-060900_Interview",
+        "count": 0,
+        "words": 2557
+      },
+      {
+        "id": "DM_20250314-063629_Interview",
+        "count": 0,
+        "words": 2871
+      },
+      {
+        "id": "DM_20250314-070638_Interview",
+        "count": 0,
+        "words": 2057
+      },
+      {
+        "id": "DM_20250314-073008_Interview",
+        "count": 0,
+        "words": 2954
+      },
+      {
+        "id": "DM_20250314-080238_Interview",
+        "count": 0,
+        "words": 2500
+      },
+      {
+        "id": "DM_20250314-082733_Interview",
+        "count": 0,
+        "words": 2264
+      },
+      {
+        "id": "DM_20250314-085203_Interview",
+        "count": 0,
+        "words": 2341
+      },
+      {
+        "id": "DM_20250314-104714_Interview",
+        "count": 0,
+        "words": 1885
+      },
+      {
+        "id": "DM_20250314-110933_Interview",
+        "count": 0,
+        "words": 3055
+      },
+      {
+        "id": "DM_20250314-113658_Interview",
+        "count": 0,
+        "words": 2921
+      },
+      {
+        "id": "DM_20250314-120656_Interview",
+        "count": 0,
+        "words": 2502
+      },
+      {
+        "id": "DM_20250314-123247_Interview",
+        "count": 0,
+        "words": 2626
+      },
+      {
+        "id": "DM_20250314-125859_Interview",
+        "count": 0,
+        "words": 3831
+      },
+      {
+        "id": "DM_20250314-133750_Interview",
+        "count": 0,
+        "words": 2241
+      },
+      {
+        "id": "DM_20250314-140141_Interview",
+        "count": 0,
+        "words": 2663
+      },
+      {
+        "id": "DM_20250314-142822_Interview",
+        "count": 0,
+        "words": 2666
+      },
+      {
+        "id": "DM_20250314-145625_Interview",
+        "count": 0,
+        "words": 2276
+      },
+      {
+        "id": "DM_20250425-171549_Interview",
+        "count": 0,
+        "words": 2608
+      },
+      {
+        "id": "DM_20250425-174256_Interview",
+        "count": 0,
+        "words": 2354
+      },
+      {
+        "id": "DM_20250425-180816_Interview",
+        "count": 0,
+        "words": 2435
+      },
+      {
+        "id": "DM_20250425-183356_Interview",
+        "count": 0,
+        "words": 2419
+      },
+      {
+        "id": "DM_20250425-185948_Interview",
+        "count": 0,
+        "words": 2366
+      },
+      {
+        "id": "DM_20250425-192409_Interview",
+        "count": 0,
+        "words": 2419
+      },
+      {
+        "id": "DM_20250425-194845_Interview",
+        "count": 0,
+        "words": 2495
+      },
+      {
+        "id": "DM_20250425-201459_Interview",
+        "count": 0,
+        "words": 4617
+      },
+      {
+        "id": "DM_20250425-203858_Interview",
+        "count": 0,
+        "words": 286
+      },
+      {
+        "id": "DM_20250425-211126_Interview",
+        "count": 0,
+        "words": 2269
+      },
+      {
+        "id": "DM_20250425-213754_Interview",
+        "count": 0,
+        "words": 3089
+      },
+      {
+        "id": "DM_20250425-220909_Interview",
+        "count": 0,
+        "words": 1941
+      },
+      {
+        "id": "DM_20250425-222213_Interview",
+        "count": 0,
+        "words": 3026
+      },
+      {
+        "id": "DM_20250425-225043_Interview",
+        "count": 0,
+        "words": 90657
+      },
+      {
+        "id": "DM_20250426-015117_Interview",
+        "count": 0,
+        "words": 2517
+      },
+      {
+        "id": "DM_20250426-021712_Interview",
+        "count": 0,
+        "words": 2222
+      },
+      {
+        "id": "DM_20250426-024233_Interview",
+        "count": 0,
+        "words": 5856
+      },
+      {
+        "id": "DM_20250426-031055_Interview",
+        "count": 0,
+        "words": 2454
+      },
+      {
+        "id": "DM_20250426-033515_Interview",
+        "count": 0,
+        "words": 2547
+      },
+      {
+        "id": "DM_20250426-040206_Interview",
+        "count": 0,
+        "words": 904
+      },
+      {
+        "id": "DM_20250426-041435_Interview",
+        "count": 0,
+        "words": 3455
+      },
+      {
+        "id": "DM_20250426-044926_Interview",
+        "count": 0,
+        "words": 2306
+      },
+      {
+        "id": "DM_20250426-051418_Interview",
+        "count": 0,
+        "words": 2408
+      },
+      {
+        "id": "DM_20250426-054045_Interview",
+        "count": 0,
+        "words": 14370
+      },
+      {
+        "id": "DM_20250426-065703_Interview",
+        "count": 0,
+        "words": 2959
+      },
+      {
+        "id": "DM_20250426-072813_Interview",
+        "count": 0,
+        "words": 2375
+      },
+      {
+        "id": "DM_20250426-075428_Interview",
+        "count": 0,
+        "words": 2691
+      },
+      {
+        "id": "DM_20250426-080834_Interview",
+        "count": 0,
+        "words": 6098
+      },
+      {
+        "id": "DM_20250426-082857_Interview",
+        "count": 0,
+        "words": 2994
+      },
+      {
+        "id": "DM_20250426-085818_Interview",
+        "count": 0,
+        "words": 270
+      },
+      {
+        "id": "DM_20250426-090112_Interview",
+        "count": 0,
+        "words": 2381
+      },
+      {
+        "id": "DM_20250426-092820_Interview",
+        "count": 0,
+        "words": 9035
+      },
+      {
+        "id": "DM_20250426-100032_Interview",
+        "count": 0,
+        "words": 4712
+      },
+      {
+        "id": "DM_20250426-102610_Interview",
+        "count": 0,
+        "words": 3401
+      },
+      {
+        "id": "DM_20250426-110108_Interview",
+        "count": 0,
+        "words": 2347
+      },
+      {
+        "id": "DM_20250426-112538_Interview",
+        "count": 0,
+        "words": 2303
+      },
+      {
+        "id": "DM_20250426-115019_Interview",
+        "count": 0,
+        "words": 2550
+      },
+      {
+        "id": "DM_20250426-121559_Interview",
+        "count": 0,
+        "words": 2520
+      },
+      {
+        "id": "DM_20250426-124359_Interview",
+        "count": 0,
+        "words": 3214
+      },
+      {
+        "id": "DM_20250426-131249_Interview",
+        "count": 0,
+        "words": 1999
+      },
+      {
+        "id": "DM_20250426-133603_Interview",
+        "count": 0,
+        "words": 2106
+      },
+      {
+        "id": "DM_20250426-140057_Interview",
+        "count": 0,
+        "words": 2432
+      },
+      {
+        "id": "DM_20250426-155200_Interview",
+        "count": 0,
+        "words": 2140
+      },
+      {
+        "id": "DM_20250426-161454_Interview",
+        "count": 0,
+        "words": 3850
+      },
+      {
+        "id": "DM_20250426-164126_Interview",
+        "count": 0,
+        "words": 2919
+      },
+      {
+        "id": "DM_20250426-170932_Interview",
+        "count": 0,
+        "words": 3336
+      },
+      {
+        "id": "DM_20250426-174355_Interview",
+        "count": 0,
+        "words": 2031
+      },
+      {
+        "id": "DM_20250426-180656_Interview",
+        "count": 0,
+        "words": 2902
+      },
+      {
+        "id": "DM_20250426-183445_Interview",
+        "count": 0,
+        "words": 3520
+      },
+      {
+        "id": "DM_20250426-191205_Interview",
+        "count": 0,
+        "words": 1811
+      },
+      {
+        "id": "DM_20250426-192303_Interview",
+        "count": 0,
+        "words": 19681
+      },
+      {
+        "id": "DM_20250426-204110_Interview",
+        "count": 0,
+        "words": 19709
+      },
+      {
+        "id": "DM_20250426-215913_Interview",
+        "count": 0,
+        "words": 2876
+      },
+      {
+        "id": "DM_20250426-223017_Interview",
+        "count": 0,
+        "words": 2083
+      },
+      {
+        "id": "DM_20250426-225436_Interview",
+        "count": 0,
+        "words": 2935
+      },
+      {
+        "id": "DM_20250426-232536_Interview",
+        "count": 0,
+        "words": 177138
+      },
+      {
+        "id": "DM_20250427-045715_Interview",
+        "count": 0,
+        "words": 2891
+      },
+      {
+        "id": "DM_20250427-052809_Interview",
+        "count": 0,
+        "words": 3133
+      },
+      {
+        "id": "DM_20250427-055904_Interview",
+        "count": 0,
+        "words": 3681
+      },
+      {
+        "id": "DM_20250427-063510_Interview",
+        "count": 0,
+        "words": 2609
+      },
+      {
+        "id": "DM_20250427-070336_Interview",
+        "count": 0,
+        "words": 2981
+      },
+      {
+        "id": "DM_20250427-073238_Interview",
+        "count": 0,
+        "words": 3133
+      },
+      {
+        "id": "DM_20250427-080037_Interview",
+        "count": 0,
+        "words": 3013
+      },
+      {
+        "id": "DM_20250427-083016_Interview",
+        "count": 0,
+        "words": 2315
+      },
+      {
+        "id": "DM_20250427-085605_Interview",
+        "count": 0,
+        "words": 244
+      },
+      {
+        "id": "DM_20250427-085854_Interview",
+        "count": 0,
+        "words": 3966
+      },
+      {
+        "id": "DM_20250427-095421_Interview",
+        "count": 0,
+        "words": 2253
+      },
+      {
+        "id": "DM_20250427-101833_Interview",
+        "count": 0,
+        "words": 2908
+      },
+      {
+        "id": "DM_20250427-110824_Interview",
+        "count": 0,
+        "words": 327
+      },
+      {
+        "id": "DM_20250427-111116_Interview",
+        "count": 0,
+        "words": 2474
+      },
+      {
+        "id": "DM_20250427-113824_Interview",
+        "count": 0,
+        "words": 2493
+      },
+      {
+        "id": "DM_20250427-120522_Interview",
+        "count": 0,
+        "words": 2348
+      },
+      {
+        "id": "DM_20250427-123219_Interview",
+        "count": 0,
+        "words": 2362
+      },
+      {
+        "id": "DM_20250427-125714_Interview",
+        "count": 0,
+        "words": 2506
+      },
+      {
+        "id": "DM_20250427-132321_Interview",
+        "count": 0,
+        "words": 527
+      },
+      {
+        "id": "DM_20250427-132719_Interview",
+        "count": 0,
+        "words": 3339
+      },
+      {
+        "id": "DM_20250427-142047_Interview",
+        "count": 0,
+        "words": 2395
+      },
+      {
+        "id": "DM_20250427-144510_Interview",
+        "count": 0,
+        "words": 2224
+      },
+      {
+        "id": "DM_20250427-150925_Interview",
+        "count": 0,
+        "words": 3046
+      },
+      {
+        "id": "DM_20250427-153721_Interview",
+        "count": 0,
+        "words": 2765
+      },
+      {
+        "id": "DM_20250427-160614_Interview",
+        "count": 0,
+        "words": 3705
+      },
+      {
+        "id": "DM_20250427-163123_Interview",
+        "count": 0,
+        "words": 2857
+      },
+      {
+        "id": "DM_20250427-170136_Interview",
+        "count": 0,
+        "words": 1938
+      },
+      {
+        "id": "DM_20250427-172402_Interview",
+        "count": 0,
+        "words": 2528
+      },
+      {
+        "id": "DM_20250427-175121_Interview",
+        "count": 0,
+        "words": 3924
+      },
+      {
+        "id": "DM_20250427-181342_Interview",
+        "count": 0,
+        "words": 2901
+      },
+      {
+        "id": "DM_20250427-184530_Interview",
+        "count": 0,
+        "words": 2214
+      },
+      {
+        "id": "DM_20250427-190932_Interview",
+        "count": 0,
+        "words": 2881
+      },
+      {
+        "id": "DM_20250427-193724_Interview",
+        "count": 0,
+        "words": 2297
+      },
+      {
+        "id": "DM_20250427-200206_Interview",
+        "count": 0,
+        "words": 3039
+      },
+      {
+        "id": "DM_20250427-203136_Interview",
+        "count": 0,
+        "words": 4024
+      },
+      {
+        "id": "DM_20250427-211417_Interview",
+        "count": 0,
+        "words": 3244
+      },
+      {
+        "id": "DM_20250427-214525_Interview",
+        "count": 0,
+        "words": 2909
+      },
+      {
+        "id": "DM_20250427-221558_Interview",
+        "count": 0,
+        "words": 2982
+      },
+      {
+        "id": "DM_20250427-224455_Interview",
+        "count": 0,
+        "words": 2431
+      },
+      {
+        "id": "DM_20250427-231043_Interview",
+        "count": 0,
+        "words": 2042
+      },
+      {
+        "id": "DM_20250427-233442_Interview",
+        "count": 0,
+        "words": 2258
+      },
+      {
+        "id": "DM_20250427-235930_Interview",
+        "count": 0,
+        "words": 4171
+      },
+      {
+        "id": "DM_20250428-002857_Interview",
+        "count": 0,
+        "words": 2326
+      },
+      {
+        "id": "DM_20250428-005326_Interview",
+        "count": 0,
+        "words": 3380
+      },
+      {
+        "id": "DM_20250428-012836_Interview",
+        "count": 0,
+        "words": 3619
+      },
+      {
+        "id": "DM_20250428-020343_Interview",
+        "count": 0,
+        "words": 3814
+      },
+      {
+        "id": "DM_20250428-022805_Interview",
+        "count": 0,
+        "words": 2158
+      },
+      {
+        "id": "DM_20250428-025056_Interview",
+        "count": 0,
+        "words": 2217
+      },
+      {
+        "id": "DM_20250428-031608_Interview",
+        "count": 0,
+        "words": 3022
+      },
+      {
+        "id": "DM_20250428-034634_Interview",
+        "count": 0,
+        "words": 2506
+      },
+      {
+        "id": "DM_20250428-055231_Interview",
+        "count": 0,
+        "words": 2548
+      },
+      {
+        "id": "DM_20250428-061846_Interview",
+        "count": 0,
+        "words": 2329
+      },
+      {
+        "id": "DM_20250428-071500_Interview",
+        "count": 0,
+        "words": 521
+      },
+      {
+        "id": "DM_20250428-071927_Interview",
+        "count": 0,
+        "words": 2310
+      },
+      {
+        "id": "DM_20250428-074346_Interview",
+        "count": 0,
+        "words": 2768
+      },
+      {
+        "id": "DM_20250428-091756_Interview",
+        "count": 0,
+        "words": 2383
+      },
+      {
+        "id": "DM_20250428-094356_Interview",
+        "count": 0,
+        "words": 2639
+      },
+      {
+        "id": "DM_20250428-101025_Interview",
+        "count": 0,
+        "words": 5777
+      },
+      {
+        "id": "DM_20250428-104612_Interview",
+        "count": 0,
+        "words": 2412
+      },
+      {
+        "id": "DM_20250428-122830_Interview",
+        "count": 0,
+        "words": 3157
+      },
+      {
+        "id": "DM_20250428-130033_Interview",
+        "count": 0,
+        "words": 2633
+      },
+      {
+        "id": "DM_20250428-132626_Interview",
+        "count": 0,
+        "words": 3587
+      },
+      {
+        "id": "DM_20250428-140229_Interview",
+        "count": 0,
+        "words": 2623
+      },
+      {
+        "id": "DM_20250428-142927_Interview",
+        "count": 0,
+        "words": 3435
+      },
+      {
+        "id": "DM_20250428-150338_Interview",
+        "count": 0,
+        "words": 2599
+      },
+      {
+        "id": "DM_20250428-153149_Interview",
+        "count": 0,
+        "words": 1666
+      },
+      {
+        "id": "DM_20250428-154558_Interview",
+        "count": 0,
+        "words": 5698
+      },
+      {
+        "id": "DM_20250428-160817_Interview",
+        "count": 0,
+        "words": 2831
+      },
+      {
+        "id": "DM_20250428-163446_Interview",
+        "count": 0,
+        "words": 2314
+      },
+      {
+        "id": "DM_20250428-165912_Interview",
+        "count": 0,
+        "words": 3241
+      },
+      {
+        "id": "DM_20250428-172852_Interview",
+        "count": 0,
+        "words": 4060
+      },
+      {
+        "id": "DM_20250428-180229_Interview",
+        "count": 0,
+        "words": 2402
+      },
+      {
+        "id": "DM_20250428-182802_Interview",
+        "count": 0,
+        "words": 2865
+      },
+      {
+        "id": "DM_20250428-185658_Interview",
+        "count": 0,
+        "words": 4043
+      },
+      {
+        "id": "DM_20250428-192234_Interview",
+        "count": 0,
+        "words": 233
+      },
+      {
+        "id": "DM_20250428-192407_Interview",
+        "count": 0,
+        "words": 2125
+      },
+      {
+        "id": "DM_20250428-194728_Interview",
+        "count": 0,
+        "words": 2304
+      },
+      {
+        "id": "DM_20250428-201240_Interview",
+        "count": 0,
+        "words": 2690
+      },
+      {
+        "id": "DM_20250428-204221_Interview",
+        "count": 0,
+        "words": 2609
+      },
+      {
+        "id": "DM_20250428-210633_Interview",
+        "count": 0,
+        "words": 2272
+      },
+      {
+        "id": "DM_20250428-213133_Interview",
+        "count": 0,
+        "words": 2282
+      },
+      {
+        "id": "DM_20250428-215743_Interview",
+        "count": 0,
+        "words": 2519
+      },
+      {
+        "id": "DM_20250428-222322_Interview",
+        "count": 0,
+        "words": 3546
+      },
+      {
+        "id": "DM_20250428-225837_Interview",
+        "count": 0,
+        "words": 2559
+      },
+      {
+        "id": "DM_20250428-235723_Interview",
+        "count": 0,
+        "words": 2230
+      },
+      {
+        "id": "DM_20250429-002224_Interview",
+        "count": 0,
+        "words": 2628
+      },
+      {
+        "id": "DM_20250429-004952_Interview",
+        "count": 0,
+        "words": 2406
+      },
+      {
+        "id": "DM_20250429-011504_Interview",
+        "count": 0,
+        "words": 2418
+      },
+      {
+        "id": "DM_20250429-014128_Interview",
+        "count": 0,
+        "words": 2118
+      },
+      {
+        "id": "DM_20250429-020455_Interview",
+        "count": 0,
+        "words": 2826
+      },
+      {
+        "id": "DM_20250429-030941_Interview",
+        "count": 0,
+        "words": 2193
+      },
+      {
+        "id": "DM_20250429-033532_Interview",
+        "count": 0,
+        "words": 2803
+      },
+      {
+        "id": "DM_20250429-040356_Interview",
+        "count": 0,
+        "words": 2762
+      },
+      {
+        "id": "DM_20250429-043057_Interview",
+        "count": 0,
+        "words": 2175
+      },
+      {
+        "id": "DM_20250429-045409_Interview",
+        "count": 0,
+        "words": 3326
+      },
+      {
+        "id": "DM_20250429-051641_Interview",
+        "count": 0,
+        "words": 2418
+      },
+      {
+        "id": "DM_20250429-054305_Interview",
+        "count": 0,
+        "words": 2603
+      },
+      {
+        "id": "DM_20250429-060853_Interview",
+        "count": 0,
+        "words": 2513
+      },
+      {
+        "id": "DM_20250429-063640_Interview",
+        "count": 0,
+        "words": 2781
+      },
+      {
+        "id": "DM_20250429-070346_Interview",
+        "count": 0,
+        "words": 2450
+      },
+      {
+        "id": "DM_20250429-072950_Interview",
+        "count": 0,
+        "words": 2311
+      },
+      {
+        "id": "DM_20250429-093442_Interview",
+        "count": 0,
+        "words": 2542
+      },
+      {
+        "id": "DM_20250429-100224_Interview",
+        "count": 0,
+        "words": 316
+      },
+      {
+        "id": "DM_20250429-100535_Interview",
+        "count": 0,
+        "words": 2420
+      }
+    ]
+  }
+}

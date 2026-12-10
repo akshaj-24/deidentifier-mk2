@@ -1,0 +1,12 @@
+{
+  "model": "/mnt/DataDrive/vllm/models/gemma-4-31B-it",
+  "base_url": "http://localhost:11436/v1",
+  "profile": "clinical",
+  "max_passes": 2,
+  "max_words": 256,
+  "chunk_overlap_words": 32,
+  "temperature": 0.0,
+  "limit": 0,
+  "seed": 13,
+  "n_docs": 6700
+}
