@@ -220,6 +220,39 @@ on context-dependent types (free-form names, professions, bare locations) — by
 design. For real de-identification, use the LLM backend, which is where the
 paper's recall/precision come from.
 
+## Evaluation runs (`scripts/`)
+
+All runs use the local OpenAI-compatible server (`http://localhost:11436/v1`,
+gemma-4-31B-it on vLLM) and are resumable.
+
+| Script | What it does |
+| --- | --- |
+| `scripts/run_meddeid_eval.py run\|score\|both` | v1 over the [MedDeID English synthetic corpus](https://huggingface.co/datasets/stighellemans/meddeid-english-synthetic-corpus) (CC BY 4.0), then token-level and gold-entity scoring |
+| `scripts/run_meddeid_full.sh` | Full 6,700-note MedDeID run with 24 workers, output in `MedDeID_data/v1_full/` |
+| `scripts/run_spit_deid.py` | Splits SPIT DM interview transcripts on `<STOP>`, runs v1, then has the model audit the output for leftover identifiers |
+| `scripts/run_spit_v2.py` | Runs v2 on the same SPIT conversations, applies v1's audit, and writes a v1 vs v2 comparison |
+
+**v1 on MedDeID (3 Dec 2026)**: all 6,700 corpus notes (3,350 en-GB, 3,350
+en-US), default clinical profile, 2 passes, 256-word chunks. The benchmark
+split was not used. Word-level, type ignored:
+
+| | Raw | Adjusted* |
+| --- | --- | --- |
+| Recall | 99.54% | 99.97% |
+| Precision | 82.88% | 92.28% |
+| F1 | 90.45% | 95.97% |
+
+Of 38,581 gold identifiers, 98.85% were fully redacted and 15 were missed.
+\*Adjusted excludes credential words the corpus labels (`MBBS`), label words v1
+keeps as context (`NHS number`, `years old`), and v1's extra types the corpus
+does not annotate (marital status, parenthood, race/ethnicity). Most remaining
+over-redaction is relative dates (`3 days`, `yesterday`), generic department
+names and emergency numbers. Details: `MedDeID_data/v1_full/ANALYSIS.md`.
+
+**SPIT interviews (3–4 Dec 2026)**: 268 synthetic DM interview transcripts.
+After hand triage of the audit's flags, v1 leaves 5 real identifiers and v2
+leaves 1. Report: `SPIT_data/reports/v1_vs_v2_comparison.html`.
+
 ## Tests & demo
 
 ```bash
@@ -233,7 +266,8 @@ python examples/run_demo.py
 - **Part 2 — Anonymize / Auto Relexicalizer** (Algorithm 3): LLM clustering,
   hybrid vector retrieval, validation, generation, consistent cross-document
   substitution.
-- **Evaluation harness** on i2b2 2014 (and the CEGS N-GRID psychiatric intake
+- **Evaluation harness** ✅ for the MedDeID synthetic corpus (`scripts/`).
+  Still to do: i2b2 2014 (and the CEGS N-GRID psychiatric intake
   corpus, which reuses the identical 2014 schema): parse the `<deIdi2b2>` XML
   (`<TEXT>` + `<TAGS>` with `id/start/end/text/TYPE/comment`), score
   entity-level (multi-word span) precision/recall/F1 with position-aware TPs
